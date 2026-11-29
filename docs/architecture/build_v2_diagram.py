@@ -31,6 +31,7 @@ PURPLE, BAND = '6B4FBB', '5B3FA8'
 GOLD, GREEN, RED, KILL = 'B8860B', '2E7D32', 'C0392B', '7A1F16'
 ORANGE, TEAL, AMBER, WHITE = 'B45309', '00796B', 'FFB000', 'FFFFFF'
 
+AGENT_ID_TITLE = 'IBM Agent Identity — registry & delegation'   # formerly IBM Verify agent identity
 FONT_DIR = Path('/usr/share/fonts/truetype/liberation')   # metric-compatible with Arial
 WARNINGS = []
 
@@ -275,7 +276,7 @@ zone(195, 112, 160, 823, 'Internet edge', ORANGE, 'FFF4E5', new=True)
 zone(370, 112, 320, 158, 'Workforce identity provider', PURPLE, 'F3F0FA')
 zone(370, 330, 320, 405, 'Agentic Control Plane', SLATE, 'F2F4F8')
 zone(370, 750, 320, 185, 'Bank operations', '5B6577', 'F4F6F9', new=True)
-zone(735, 112, 805, 240, 'IBM Verify — agent identity & delegation', BLUE, 'EDF3FF')
+zone(735, 112, 805, 240, AGENT_ID_TITLE, BLUE, 'EDF3FF')
 zone(735, 372, 805, 563, 'Bank environment — production', GREY, 'FBFBF8', anchor='b', align='r')
 zone(1195, 395, 335, 460, 'HashiCorp Vault Enterprise', GOLD, 'FBF5E6')
 zone(10, 952, 410, 238, 'Pre-production & test', '5B6577', 'EEF0F3', new=True)
@@ -283,7 +284,7 @@ zone(435, 952, 365, 238, 'Admin plane', NAVY, 'EEF1F6', new=True)
 zone(815, 952, 365, 238, 'Detection & response (SOC)', BAND, 'F3F0FA')
 zone(1195, 952, 345, 238, 'Resilience', GREEN, 'F1F8F1', new=True)
 # zone-title additions in v2 colour
-text(735 + 10 + measure('**IBM Verify — agent identity & delegation**', 10.5) + 6, 121, 260, 16,
+text(735 + 10 + measure(f'**{AGENT_ID_TITLE}**', 10.5) + 6, 121, 260, 16,
      ['[[· active-active in two regions]]'], size=9)
 text(1195 + 10 + measure('**HashiCorp Vault Enterprise**', 10.5) + 6, 404, 120, 16, ['[[· HA + DR]]'], size=9)
 
@@ -351,7 +352,7 @@ box(385, 778, 290, 147, ['**Disclosure desk** (data requests from authorities)',
                          '• an agent may draft a reply, never send it',
                          '• every release logged to the SIEM'], line='5B6577', name='disclosure desk')
 
-# ---- IBM Verify ----------------------------------------------------------------
+# ---- IBM Agent Identity (formerly IBM Verify agent identity) -------------------
 kill(750, 145, 230, 36, 'Kill switch 1: suspend the agent [[— pushed at once via CAEP]]')
 box(750, 190, 205, 45, ['**Two regions, active-active**', 'signing keys rotate with overlap'],
     fill='F1F8F1', line=GREEN, name='verify resilience')
@@ -374,7 +375,7 @@ box(1274, 247, 250, 95, ['**Per-action tokens** (RAR)',
     line=BLUE, name='rar')
 
 # ---- bank environment ------------------------------------------------------------
-box(750, 395, 228, 150, ['**Banking tools MCP server**', '• checks the agent is live (Verify)',
+box(750, 395, 228, 150, ['**Banking tools MCP server**', '• checks the agent is live (Agent Identity)',
                          '• exchanges the employee token', '• one RAR token per action', '• no stored secrets',
                          '• [[own workload identity (mTLS)]]', '• [[egress allow-list; never logs tokens]]',
                          '• [[acts on CAEP revocations]]'], line=NAVY, name='mcp server')
@@ -388,42 +389,42 @@ box(1005, 610, 178, 150, ['**Payments hub**', 'the only path that writes payment
 tag_after(1005, 610, '**Payments hub**')
 kill(1005, 770, 178, 36, 'Kill switch 3: freeze the agent’s pending payments', new=True)
 
-box(1205, 424, 315, 56, ['**Trust profile** · Verify issuer + JWKS · user = sub · agent = act.sub · RAR required',
+box(1205, 424, 315, 56, ['**Trust profile** · Agent Identity issuer + JWKS · user = sub · agent = act.sub · RAR required',
                          '• [[acts on CAEP revocations at once]]'], line=GOLD, name='trust profile')
-box(1205, 490, 152, 66, ['**Entities**', 'employees by group · agent', '(aliases = Verify IDs)'], line=GOLD,
+box(1205, 490, 152, 86, ['**Entities**', 'employees by group, agent', 'aliases = Agent Identity IDs'], line=GOLD,
     name='entities')
-box(1368, 490, 152, 66, ['**Agent registry** · ceiling', '__payments-ceiling__: view, initiate', '**never cancel**'],
+box(1368, 490, 152, 86, ['**Agent registry** · ceiling', '__payments-ceiling__: view, initiate', '**never cancel**'],
     line=GOLD, name='ceiling')
-box(1205, 566, 315, 56, ['**Decision per request**', 'employee’s policy ∩ agent’s ceiling ∩ token’s RAR',
+box(1205, 586, 315, 56, ['**Decision per request**', 'employee’s policy ∩ agent’s ceiling ∩ token’s RAR',
                          '• [[online revocation check for high-risk actions]]'], fill='FFF6DB', line=GOLD,
     name='decision')
-box(1205, 640, 152, 76, ['**Database engine**', '2-minute DB users', '[[view only; payments go through the hub]]'],
+box(1205, 660, 152, 76, ['**Database engine**', '2-minute DB users', '[[view only; payments go through the hub]]'],
     line=GOLD, name='database engine')
-box(1368, 640, 152, 66, ['**Audit log**', 'employee · agent · Verify txn'], line=GOLD, name='audit log')
-kill(1368, 714, 152, 36, 'Kill switch 2: disable the agent’s entity')
-box(1368, 760, 152, 86, ['**Vault resilience**', '3-node HA cluster', 'DR replica in region B', 'HSM auto-unseal'],
+box(1368, 660, 152, 66, ['**Audit log**', 'employee · agent · Agent Identity txn'], line=GOLD, name='audit log')
+kill(1368, 734, 152, 36, 'Kill switch 2: disable the agent’s entity')
+box(1368, 780, 152, 70, ['**Vault resilience**', '3-node HA cluster', 'DR replica in region B', 'HSM auto-unseal'],
     fill='F1F8F1', line=GREEN, name='vault resilience')
-tag_after(1368, 760, '**Vault resilience**')
+tag_after(1368, 780, '**Vault resilience**')
 
 # ---- bottom row ------------------------------------------------------------------
 BOTTOM = [
     (20, 390, [('**Held to production’s identity rules**',
-                'passkeys, Verify, Vault and 2-minute credentials, exactly as in production'),
+                'passkeys, Agent Identity, Vault and 2-minute credentials, as in production'),
                ('**No real customer data**', 'masked or synthetic data only; real data found there is an ISPM finding'),
                ('**No shared trust with production**',
                 'separate credentials, signing keys and network paths; watched by ITDR')], '5B6577'),
     (445, 345, [('**Privileged access (PAM)**', 'just-in-time admin rights, recorded sessions, admin workstations only'),
                 ('**Four-eyes change control**',
-                 'agent ceilings, Vault policies and Verify settings change only through reviewed pull requests'),
+                 'agent ceilings, Vault policies and Agent Identity settings change only through reviewed pull requests'),
                 ('**Break-glass accounts**', 'sealed and alerted on every use; separation of duties between teams')],
      NAVY),
     (825, 345, [('**SOAR playbooks with target times**',
                  'block in seconds · revoke in under a minute · suspend an agent in under 5 minutes'),
-                ('**Kill switches 0–3**', '0 platform · 1 Verify · 2 Vault · 3 payments hub — drilled every quarter'),
+                ('**Kill switches 0–3**', '0 platform · 1 Agent Identity · 2 Vault · 3 payments hub — drilled every quarter'),
                 ('**Shared signals**', 'ingest and share indicators: CCCS, FS-ISAC and suppliers such as Bell')], BAND),
-    (1205, 325, [('**Two regions**', 'Verify active-active; Vault HA with a DR replica; HSM-held keys'),
-                 ('**Fails closed**', 'if Verify or Vault is unreachable, agents stop and payments wait; '
-                                      'staff carry on without agents'),
+    (1205, 325, [('**Two regions**', 'Agent Identity active-active; Vault HA with a DR replica; HSM-held keys'),
+                 ('**Fails closed**', 'if Agent Identity or Vault is down, agents stop and payments wait; '
+                                      'staff work without agents'),
                  ('**Tested**', 'failover against RTO / RPO per service; key rotation rehearsed (OSFI E-21)')], GREEN),
 ]
 for x, w, items, colour in BOTTOM:
@@ -443,16 +444,16 @@ arrow([(765, 395), (765, 342)], FLOW_VERIFY)                            # 4a
 arrow([(870, 395), (870, 366), (1037, 366), (1037, 342)], FLOW_VERIFY)  # 4b
 arrow([(978, 410), (990, 410), (990, 382), (1290, 382), (1290, 342)], FLOW_VERIFY)  # 4c
 arrow([(968, 181), (968, 247)], RED, lw=1.125, dash=True, end='arrow')  # kill switch 1 -> registry
-arrow([(978, 440), (1150, 440), (1150, 594), (1205, 594)], GOLD)        # 6. request a login
-arrow([(1281, 622), (1281, 640)], GOLD)                                  # allowed
+arrow([(978, 440), (1150, 440), (1150, 614), (1205, 614)], GOLD)        # 6. request a login
+arrow([(1281, 642), (1281, 660)], GOLD)                                  # allowed
 arrow([(978, 520), (1060, 520), (1060, 610)], NAVY)                     # 7b. initiate
 arrow([(750, 530), (742, 530), (742, 890), (750, 890)], GREEN)          # 7a. read
 arrow([(1005, 740), (990, 740), (990, 875), (978, 875)], GREEN)         # 8. hub writes
-arrow([(1281, 716), (1281, 905), (978, 905)], GOLD, lw=1.125, dash=True)  # Vault creates user
+arrow([(1281, 736), (1281, 905), (978, 905)], GOLD, lw=1.125, dash=True)  # Vault creates user
 arrow([(864, 545), (864, 560)], NAVY)                                    # feed
 arrow([(345, 885), (385, 885)], '5B6577')                                # data request to the desk
-trust([(750, 300), (400, 300), (400, 260)])                              # Verify checks the IdP
-trust([(1500, 424), (1500, 342)])                                        # Vault checks Verify
+trust([(750, 300), (400, 300), (400, 260)])                              # Agent Identity checks the IdP
+trust([(1500, 424), (1500, 342)])                                        # Vault checks Agent Identity
 for x in (95, 275, 530, 1137):                                           # band watches every zone
     arrow([(x, 92), (x, 112)], BAND, lw=1.125, dash=True, end='arrow')
 
@@ -469,17 +470,17 @@ label(712, 505, '3. tool call')
 label(815, 358, '4a. agent token')
 label(955, 366, '4b. exchange')
 label(1150, 382, '4c. per-action RAR token')
-label(1400, 362, 'Vault checks Verify’s JWKS')
-label(1150, 517, '6. request a login')
+label(1400, 362, 'Vault checks Agent Identity’s JWKS')
+label(1150, 527, '6. request a login')
 label(1060, 565, '7b. initiate')
 label(742, 800, '7a. read (2-min user)')
 label(990, 815, '8. hub writes')
-label(1281, 800, 'creates user')
-label(1281, 631, 'allowed')
-label(560, 300, 'Verify checks the IdP’s signatures (JWKS)')
+label(1281, 825, 'creates user')
+label(1281, 651, 'allowed')
+label(565, 300, 'Agent Identity checks the IdP’s signatures (JWKS)')
 
 # ---- markers: review notes 1-8 and attacks A-D ---------------------------------
-for n, x, y in [(1, 946, 181), (1, 1511, 751), (1, 1515, 958), (2, 1515, 131), (3, 952, 399), (4, 1515, 238),
+for n, x, y in [(1, 946, 181), (1, 1511, 771), (1, 1515, 958), (2, 1515, 131), (3, 952, 399), (4, 1515, 238),
                 (4, 1174, 601), (5, 666, 129), (6, 666, 471), (7, 790, 958), (8, 1522, 14), (8, 336, 118)]:
     note(n, x, y)
 for letter, x, y in [('A', 72, 928), ('B', 179, 758), ('C', 126, 699), ('D', 179, 863)]:
@@ -492,10 +493,10 @@ text(RX, 40, RW, 50, ['Target reference architecture: v1’s agent pattern, made
                       'whole estate, tested against four real attacks.'], color=SLATE)
 
 REVIEW = [
-    '**No HA or DR shown** for Verify and Vault, which sit on every action’s path → Verify active-active in two '
-    'regions, Vault HA with a DR replica, fail-closed behaviour, quarterly drills.',
-    '**Offline token checks:** suspending the agent in Verify (kill switch 1) left issued tokens valid → tokens live '
-    '60 s or less, CAEP pushes revocation, Vault checks online for high-risk actions.',
+    '**No HA or DR shown** for Agent Identity and Vault, which sit on every action’s path → active-active in '
+    'two regions, a Vault DR replica, fail-closed behaviour, quarterly drills.',
+    '**Offline token checks:** kill switch 1 (suspend the agent) left issued tokens valid → tokens live 60 s or '
+    'less, CAEP pushes revocation, Vault checks online for high-risk actions.',
     '**The MCP server holds employee tokens** in transit → its own workload identity (mTLS), isolation, egress '
     'allow-list, no token logging.',
     '**Authorization by role, not by transaction;** the agent wrote payments to the database → RAR limits (amount, '
@@ -503,7 +504,8 @@ REVIEW = [
     '**Intent gap:** a stolen session or an injected prompt passed every check → passkeys, device-bound tokens '
     '(DPoP), revocation on risk (CAEP), injection and data-loss filters, agent behaviour baselines.',
     '**Gateway and lifecycle were optional** (dashed) → both required in a bank.',
-    '**No admin plane:** who changes ceilings, Vault policies or Verify settings? → PAM, just-in-time rights, '
+    '**No admin plane:** who changes ceilings, Vault policies or Agent Identity settings? → PAM, just-in-time '
+    'rights, '
     'four-eyes change control, sealed break-glass accounts.',
     '**Only the agent path was modelled** → ISPM and ITDR over the edge, pre-production, vendor accounts and both '
     'directories; suppliers and data disclosure designed in.',
@@ -596,7 +598,7 @@ Amber numbers are the review notes in the right-hand panel; each sits on the com
 trace four real attacks to the control that stops them: A Bell (pre-production), B Swiss NCSC (internet edge), \
 C Chain IQ (supplier), D Revolut (disclosure of customer data to fake police).
 
-Kill switches: 0 stops the agent in the platform, 1 suspends it in Verify and is pushed at once via CAEP, 2 disables \
+Kill switches: 0 stops the agent in the platform, 1 suspends it in IBM Agent Identity and is pushed at once via CAEP, 2 disables \
 its entity in Vault, 3 freezes its pending payments in the hub.
 
 Facts on the attacks come from public reporting as of late November 2026. Bell has not disclosed the entry point. \
