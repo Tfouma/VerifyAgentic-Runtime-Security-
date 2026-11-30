@@ -33,6 +33,8 @@ illustration, not IBM software.
 | `demo/film/agentic-runtime-security-step-by-step.mp4` | **The architecture film** (narrated, with chapter marks): the reference architecture explained step by step |
 | `demo/film/agentic-runtime-security-step-by-step-fr.mp4` | The same film in Canadian French, with the diagram, panels and narration in French |
 | `demo/film/record_runtime_architecture.js` | Re-records the architecture film, in English or French |
+| `demo/film/agentic-runtime-security-v2-step-by-step.mp4` | **The v2 architecture film** (narrated, with chapter marks): one request through steps 1 to 8, the kill switches, resilience, the layers around the path and four real attacks (Bell, the Swiss NCSC cases, Chain IQ, Revolut) |
+| `demo/film/record_runtime_architecture_v2.js` | Re-records the v2 architecture film |
 | `demo/film/lib.js` | Stage, camera, captions, narration timing and encoding shared by both film scripts |
 | `demo/run.py` | Terminal narrator that prints the attack with controls OFF, then ON |
 | `demo/bank.py` | In-memory mock bank |
