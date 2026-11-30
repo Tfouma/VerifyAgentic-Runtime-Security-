@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agentic Runtime Security v2, Step by Step</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+<style>
+  /* The v2 reference architecture (docs/architecture/agentic-runtime-security-v2.pptx),
+     drawn from the same data the slide is built from (agentic_runtime_v2_data.js), with a
+     walkthrough: each step frames part of the diagram, lights what it uses and explains it
+     in the side panel. Next / Back or the arrow keys step through it; the film
+     (film/record_runtime_architecture_v2.js) drives the same page through window.arch2. */
+  :root {
+    color-scheme: light;
+    --ink: #14213d;
+    --ink-2: #2b3445;
+    --ink-dim: #5b6577;
+    --stage: #eef1f6;
+    --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+    --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --diagram: Arial, "Liberation Sans", Helvetica, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--stage); }
+  body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; }
+
+  /* A 1920x1080 stage, scaled to the window. The diagram canvas is 1920x1200. */
+  .fit { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden;
+         background: radial-gradient(1400px 800px at 30% 20%, #ffffff, var(--stage) 70%); }
+  .wrap { position: absolute; left: 0; top: 0; width: 1920px; height: 1200px; transform-origin: 0 0; background: #fff;
+          box-shadow: 0 30px 80px -40px rgba(20, 33, 61, .35); transition: transform 1.4s cubic-bezier(.45, 0, .2, 1); }
+  .instant, .instant * { transition: none !important; }
+
+  /* ---------- the diagram (sizes in px at 96 dpi, as on the slide) ---------- */
+  .el { position: absolute; transition: opacity .6s ease, box-shadow .6s ease; }
+  .bx { display: flex; flex-direction: column; font-family: var(--diagram); line-height: 1.15; overflow: visible; }
+  .bx p { margin: 0; }
+  .bx b { font-weight: 700; }
+  .bx i { font-style: italic; }
+  .bx .add { color: #0043ce; }
+  .bx.can { background: none; border: 0; }
+  .bx.can svg { position: absolute; inset: 0; overflow: visible; }
+  .bx.can p { position: relative; }
+  svg.arr { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  svg.arr path { fill: none; stroke-linejoin: round; }
+  svg.arr .pulse { stroke-linecap: round; stroke-dasharray: 7 93; opacity: 0; }
+  svg.arr.hot .pulse { opacity: .95; animation: travel 1.7s linear infinite; }
+  @keyframes travel { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+
+  /* Walkthrough states: everything outside the step fades back. */
+  .dim { opacity: .14; }
+  .zone.dim { opacity: .38; }
+  .bx.hot:not(.zone) { box-shadow: 0 0 0 4px var(--ring), 0 10px 26px -10px rgba(20, 33, 61, .45); }
+  .zone.hot { box-shadow: 0 0 0 4px var(--ring); }
+  .bx.kill.hot { animation: throb 1.6s ease-in-out infinite; }
+  .bx.lab.hot { box-shadow: none; font-weight: 700; color: #0b1a3a; }
+  @keyframes throb { 50% { box-shadow: 0 0 0 8px rgba(192, 57, 43, .14); } }
+
+  /* ---------- the side panel ---------- */
+  .panel { position: absolute; left: 1262px; top: 64px; width: 610px; max-height: 846px; background: #fff; border: 1px solid #d5dbe7;
+           border-radius: 20px; box-shadow: 0 24px 60px -28px rgba(20, 33, 61, .45); padding: 30px 34px 30px; opacity: 0;
+           transform: translateX(40px); transition: opacity .6s ease, transform .6s ease; overflow: hidden; }
+  .panel.on { opacity: 1; transform: none; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 16px; font-weight: 600; letter-spacing: .12em;
+          text-transform: uppercase; color: #fff; background: var(--c, #0f62fe); padding: 6px 13px; border-radius: 8px; }
+  .chip.new { background: #0f62fe; margin-left: 8px; letter-spacing: .08em; }
+  .panel h2 { margin: 18px 0 16px; font-size: 33px; line-height: 1.15; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
+  .facts { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+  .facts li { position: relative; padding-left: 24px; font-size: 20.5px; line-height: 1.42; color: var(--ink-2); }
+  .facts li::before { content: ""; position: absolute; left: 3px; top: 11px; width: 9px; height: 9px; border-radius: 50%; background: var(--c, #0f62fe); }
+  .facts b { color: var(--ink); font-weight: 600; }
+  .code { margin-top: 18px; background: #f4f6fb; border: 1px solid #e1e6f0; border-radius: 12px; padding: 14px 18px; font-family: var(--mono);
+          font-size: 16.5px; line-height: 1.55; color: var(--ink); white-space: pre; }
+  .code .k { color: #0f62fe; }
+  .code .c { color: #6b7385; }
+  .code .n { color: #0043ce; font-weight: 600; }
+  .note { margin-top: 14px; font-family: var(--mono); font-size: 14.5px; color: var(--ink-dim); letter-spacing: .02em; line-height: 1.45; }
+  .rn { margin-top: 18px; display: grid; gap: 10px; }
+  .rn div { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: center; background: #fff8e6; border: 1.3px solid #f0c75e;
+            border-radius: 12px; padding: 10px 14px; font-size: 17.5px; line-height: 1.35; color: var(--ink-2); }
+  .rn b { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #ffb000; border: 1.3px solid #7a4e00;
+          color: var(--ink); font-family: var(--mono); font-size: 16px; }
+  .rn em { font-style: normal; font-weight: 600; color: var(--ink); }
+  .formula { margin-top: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 7px; font-size: 17px; }
+  .formula span { background: #fff6db; border: 1.3px solid #b8860b; border-radius: 9px; padding: 6px 9px; }
+  .formula em { font-style: normal; font-size: 24px; color: #b8860b; font-weight: 600; }
+  table.dec { margin-top: 16px; width: 100%; border-collapse: separate; border-spacing: 0 7px; font-size: 16.5px; }
+  table.dec td { background: #f4f6fb; padding: 9px 10px; vertical-align: middle; line-height: 1.3; }
+  table.dec td:first-child { border-radius: 10px 0 0 10px; }
+  table.dec td:last-child { border-radius: 0 10px 10px 0; font-weight: 600; white-space: nowrap; }
+  table.dec .ok { color: #1f7a3a; }
+  table.dec .no { color: #b3261e; }
+  .chain { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 18px; }
+  .chain span { background: #f1ecfb; border: 1.3px solid #6b4fbb; border-radius: 9px; padding: 6px 11px; }
+  .chain i { font-style: normal; color: #6b4fbb; font-weight: 600; }
+  .kss { margin-top: 4px; display: grid; gap: 11px; }
+  .kss div { display: grid; grid-template-columns: 46px 1fr; gap: 14px; align-items: center; background: #fdecea; border: 1.3px solid #e3a59d; border-radius: 12px; padding: 11px 14px; font-size: 19px; line-height: 1.32; }
+  .kss b { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: #c0392b; color: #fff; font-family: var(--mono); font-size: 20px; }
+  .kss small { display: block; color: var(--ink-dim); font-size: 16px; margin-top: 2px; }
+  .kss .nw { display: inline-block; margin-left: 8px; font-family: var(--mono); font-size: 12.5px; font-weight: 600; color: #fff; background: #0f62fe; border-radius: 5px; padding: 1px 6px; vertical-align: 2px; }
+  .src { margin-top: 16px; font-size: 15px; line-height: 1.45; color: var(--ink-dim); }
+
+  /* ---------- presenter controls (hidden in the film) ---------- */
+  .nav { position: fixed; right: 16px; bottom: 16px; display: flex; gap: 8px; align-items: center; z-index: 10; font-family: var(--mono); }
+  .nav button { font: 500 13px var(--mono); color: var(--ink); background: #fff; border: 1px solid #c9d1df; border-radius: 9px; padding: 9px 13px; cursor: pointer; }
+  .nav button:hover { background: #f4f6fb; }
+  .nav button:focus-visible { outline: 2px solid #0f62fe; outline-offset: 2px; }
+  .nav .pos { font-size: 12.5px; color: var(--ink-dim); padding: 0 6px; min-width: 170px; text-align: center; }
+  body.film .nav { display: none; }
+</style>
+</head>
+<body>
+<div class="fit" id="fit"><div class="wrap" id="wrap"></div><aside class="panel" id="panel" aria-live="polite"></aside></div>
+<nav class="nav" aria-label="Walkthrough controls">
+  <button id="prev" aria-label="Back">‹ Back</button><span class="pos" id="pos"></span><button id="next" aria-label="Next">Next ›</button>
+</nav>
+<script src="agentic_runtime_v2_data.js"></script>
+<script>
+'use strict';
+const D = window.V2;
+const EL = Object.fromEntries(D.els.map((e) => [e.id, e]));
+const COLOR = { purple: '#6b4fbb', band: '#5b3fa8', slate: '#4a5568', blue: '#0f62fe', gold: '#b8860b', green: '#2e7d32',
+  navy: '#14213d', red: '#c0392b', orange: '#b45309', teal: '#00796b', steel: '#5b6577' };
+
+/* ------------------------------------------------------------------ drawing */
+const wrap = document.getElementById('wrap');
+const panel = document.getElementById('panel');
+const rgba = (hex, a) => `rgba(${parseInt(hex.slice(0, 2), 16)}, ${parseInt(hex.slice(2, 4), 16)}, ${parseInt(hex.slice(4, 6), 16)}, ${a})`;
+
+function boxHtml(e) {
+  const zone = e.g === e.id && e.id.startsWith('z') && !e.id.endsWith('HA');
+  const kill = e.fill === 'FDECEA';
+  const lab = e.k === 'rect' && e.fill === 'FFFFFF' && !e.line;
+  const st = [`left:${e.x}px`, `top:${e.y}px`, `width:${e.w}px`, `height:${e.h}px`, `font-size:${(e.size * 4 / 3).toFixed(2)}px`,
+    `color:#${e.color}`, `padding:${e.inset[1]}px ${e.inset[2]}px ${e.inset[3]}px ${e.inset[0]}px`,
+    `text-align:${{ l: 'left', c: 'center', r: 'right' }[e.align]}`,
+    `justify-content:${{ t: 'flex-start', m: 'center', b: 'flex-end' }[e.anchor]}`,
+    `--ring:${rgba(e.line || '0F62FE', zone ? 0.18 : 0.28)}`];
+  let inner = e.p.map((p) => `<p>${p}</p>`).join('');
+  if (e.k === 'can') {
+    const ry = Math.min(e.w, e.h) * 0.125;
+    inner = `<svg width="${e.w}" height="${e.h}" viewBox="0 0 ${e.w} ${e.h}">
+      <path d="M0 ${ry} V${e.h - ry} A${e.w / 2} ${ry} 0 0 0 ${e.w} ${e.h - ry} V${ry}" fill="#${e.fill}" stroke="#${e.line}" stroke-width="${e.lw * 4 / 3}"/>
+      <ellipse cx="${e.w / 2}" cy="${ry}" rx="${e.w / 2}" ry="${ry}" fill="#${e.fill}" stroke="#${e.line}" stroke-width="${e.lw * 4 / 3}"/></svg>${inner}`;
+    st.push(`padding-top:${e.inset[1] + ry}px`);
+  } else {
+    if (e.fill) st.push(`background:#${e.fill}`);
+    if (e.line) st.push(`border:${(e.lw * 4 / 3).toFixed(2)}px ${e.dash ? 'dashed' : 'solid'} #${e.line}`);
+    if (e.k === 'oval') st.push('border-radius:50%');
+    else if (e.k === 'round') st.push(`border-radius:${(e.r * Math.min(e.w, e.h)).toFixed(1)}px`);
+  }
+  const cls = ['el', 'bx', e.k === 'can' ? 'can' : '', zone ? 'zone' : '', kill ? 'kill' : '', lab ? 'lab' : ''].join(' ');
+  return `<div class="${cls}" id="${e.id}" data-g="${e.g || ''}" style="${st.join(';')}">${inner}</div>`;
+}
+
+function arrowHtml(e) {
+  const sw = e.lw * 4 / 3;
+  const d = 'M' + e.pts.map(([x, y]) => `${x} ${y}`).join(' L');
+  const head = e.end === 'triangle' ? `<path d="M0 0 L10 5 L0 10 z" fill="#${e.color}"/>`
+    : e.end === 'arrow' ? `<path d="M1 1 L9 5 L1 9" fill="none" stroke="#${e.color}" stroke-width="1.6"/>` : '';
+  const marker = head ? `<defs><marker id="m-${e.id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.2" markerHeight="4.2"
+    orient="auto-start-reverse">${head}</marker></defs>` : '';
+  return `<svg class="el arr" id="${e.id}" data-g="${e.g || ''}" width="${D.w}" height="${D.h}" viewBox="0 0 ${D.w} ${D.h}">${marker}
+    <path d="${d}" stroke="#${e.color}" stroke-width="${sw}" ${e.dash ? `stroke-dasharray="${4 * sw} ${3 * sw}"` : ''} ${head ? `marker-end="url(#m-${e.id})"` : ''}/>
+    <path class="pulse" d="${d}" stroke="#${e.color}" stroke-width="${Math.max(5, sw * 3)}" pathLength="100"/></svg>`;
+}
+
+wrap.innerHTML = D.els.map((e) => (e.t === 'arrow' ? arrowHtml(e) : boxHtml(e))).join('');
+const NODES = [...wrap.querySelectorAll('.el')];
+
+/* ------------------------------------------------------------------ the camera */
+const STAGE = { w: 1920, h: 1080 };
+let filmMode = false;
+// With a panel, the diagram uses the left of the stage; without, all of it. The bottom
+// stays clear for the film's captions.
+const AREA = { panel: { x: 24, y: 24, w: 1210, h: 876 }, full: { x: 24, y: 18, w: 1872, h: 884 } };
+const matches = (e, set) => set.has(e.id) || (e.g && set.has(e.g));
+function bounds(ids, pad = 26) {
+  const set = new Set(ids);
+  let x0 = Infinity; let y0 = Infinity; let x1 = -Infinity; let y1 = -Infinity;
+  D.els.filter((e) => matches(e, set)).forEach((e) => {
+    const pts = e.t === 'arrow' ? e.pts : [[e.x, e.y], [e.x + e.w, e.y + e.h]];
+    pts.forEach(([x, y]) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); });
+  });
+  return [x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad];
+}
+function frameTo(frame, area, instant) {
+  const [x, y, w, h] = Array.isArray(frame[0]) || typeof frame[0] === 'string' ? bounds(frame) : frame;
+  const s = Math.min(2.3, (area.w * 0.96) / w, (area.h * 0.96) / h);
+  let tx = area.x + area.w / 2 - s * (x + w / 2);
+  let ty = area.y + area.h / 2 - s * (y + h / 2);
+  // Zoomed in, keep the canvas filling the area: no empty stage beside or below the diagram.
+  if (s * D.w >= area.w) tx = Math.min(area.x, Math.max(area.x + area.w - s * D.w, tx));
+  if (s * D.h >= area.h) ty = Math.min(area.y, Math.max(area.y + area.h - s * D.h, ty));
+  if (instant) wrap.classList.add('instant');
+  wrap.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`;
+  if (instant) { void wrap.offsetWidth; wrap.classList.remove('instant'); }
+}
+
+/* ------------------------------------------------------------------ the walkthrough */
+// Each step: what to frame (canvas px, or ids whose bounds to frame), what to light up,
+// the hot elements (ringed, arrows pulsing) and the side panel. Ids may name a group:
+// a zone lights its NEW tag, 'A' lights attack A's arrow and letter. lit: 'all' keeps
+// the whole diagram bright.
+const ALL = [0, 0, 1920, 1200];
+const MAIN = [0, 96, 1545, 850];
+const PATH = ['zEmp', 'pRm', 'pTel', 'zEdge', 'gRemote', 'zIdp', 'idp', 'zAcp', 'agent', 'idconn', 'gateway', 'lifecycle', 'ks0',
+  'zAid', 'zAidHA', 'registry', 'exchange', 'rar', 'ciba', 'caep', 'ks1', 'aidHA', 'zBank', 'mcp', 'feed', 'hub', 'ks3', 'db',
+  'zVault', 'zVaultHA', 'trust', 'entities', 'ceiling', 'decision', 'dbengine', 'audit', 'ks2', 'vaultHA', 'phone'];
+const FLOW = ['a1', 'a2', 'a3', 'a4a', 'a4b', 'a4c', 'a6', 'aAllow', 'a7a', 'a7b', 'a8', 'aFeed', 'l1', 'l2', 'l3', 'l4a', 'l4b',
+  'l4c', 'l6', 'l7a', 'l7b', 'l8', 'lAllow'];
+const AROUND = ['zThird', 'pVen', 'supplier', 'aVen', 'zAtk', 'attackers', 'zEdge', 'gRemote', 'gSpeed', 'gApi', 'gVendor', 'gExpo',
+  'gEmail', 'zOps', 'desk', 'aDesk', 'zPre', 'pre', 'zAdm', 'adm', 'zSoc', 'soc', 'zRes', 'res', 'band'];
+const rn = (...notes) => `<div class="rn">${notes.map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join('')}</div>`;
+
+const STEPS = [
+  { id: 'map', frame: ALL, lit: 'all', hot: [] },
+  { id: 'path', frame: MAIN, lit: PATH.concat(FLOW), hot: FLOW },
+  { id: 'around', frame: [0, 96, 1545, 1104], lit: AROUND, hot: ['zThird', 'zAtk', 'zEdge', 'zOps', 'zPre', 'zAdm', 'zSoc', 'zRes'] },
+  { id: 'band', frame: [0, 0, 1545, 470], lit: 'all', hot: ['band', 'obs'] },
+  { id: 'legend', frame: ['lg'], lit: ['lg', 'rhead'], hot: [] },
+
+  { id: 's1', frame: ['zEmp', 'gRemote', 'zIdp'], lit: ['zEmp', 'pRm', 'zEdge', 'gRemote', 'zIdp', 'idp', 'n5'],
+    hot: ['a1', 'l1', 'gRemote', 'idp', 'n5'],
+    panel: { chip: 'Step 1', c: COLOR.purple, title: 'Sign in with a passkey',
+      facts: ['Through the <b>remote-access gateway</b> (VPN · ZTNA), with a <b>passkey</b> on a managed device',
+              'The identity provider now accepts <b>passkeys only</b>, no SMS or OTP, and binds the session to the device',
+              'The job role becomes a <b>groups claim</b> in a signed token; signing keys rotate; <b>risk signals</b> go out via CAEP'],
+      extra: rn([5, '<em>Intent gap</em>: a stolen password or session no longer opens the door']) } },
+  { id: 's2', frame: ['zEmp', 'gRemote', 'agent', 'idconn'], lit: ['zEmp', 'pRm', 'pTel', 'zEdge', 'gRemote', 'zAcp', 'agent', 'idconn', 'zIdp', 'idp'],
+    hot: ['a2', 'l2', 'agent', 'idconn'],
+    panel: { chip: 'Step 2', c: COLOR.slate, title: 'Chat with the agent',
+      facts: ['The employee chats with the <b>Payments Assistant</b>, a registered agent, across the same edge',
+              'The LLM picks the tools. <b>It never sees a token</b>',
+              'The <b>identity connection</b> keeps each employee\'s own token: <b>no shared service account</b>'] } },
+  { id: 's3', frame: ['zAcp', 'mcp'], lit: ['zAcp', 'agent', 'idconn', 'gateway', 'lifecycle', 'ks0', 'zBank', 'mcp', 'n6', 'n3'],
+    hot: ['a3', 'l3', 'gateway', 'mcp', 'n6', 'n3'],
+    panel: { chip: 'Step 3', c: COLOR.slate, title: 'Tool call through the gateway',
+      facts: ['The <b>MCP gateway</b> is now <b>required</b>: prompt-injection and data-loss filters, a tool allow-list per agent',
+              'The <b>banking tools MCP server</b> gets the call with the employee\'s token, and stores no secrets',
+              'The server has its own <b>workload identity (mTLS)</b>, an egress allow-list, and never logs tokens'],
+      extra: rn([6, '<em>Gateway and lifecycle</em> were optional in v1, now required'], [3, '<em>The MCP server</em> holds tokens in transit, so it is hardened']) } },
+  { id: 's4a', frame: ['zAid', 'mcp'], lit: ['zAid', 'zAidHA', 'registry', 'ks1', 'aidHA', 'caep', 'mcp', 'n2'],
+    hot: ['a4a', 'l4a', 'registry', 'ks1', 'aKs1'],
+    panel: { chip: 'Step 4a', c: COLOR.blue, title: 'Is the agent live?',
+      facts: ['The tools server asks <b>IBM Agent Identity</b> (formerly the agent identity service in IBM Verify)',
+              'The <b>agent registry</b> knows the agent, its owner and its state: <b>ACTIVE</b> or <b>SUSPENDED</b>',
+              'An active agent gets <b>its own token</b>, as the actor',
+              '<b>Kill switch 1</b> suspends it, and CAEP now pushes that <b>at once</b> to every service'],
+      extra: rn([2, '<em>Offline checks</em>: in v1, suspending the agent left issued tokens valid']) } },
+  { id: 's4b', frame: ['exchange', 'mcp', 'idp', 'jw1'], lit: ['zAid', 'exchange', 'registry', 'mcp', 'zIdp', 'idp'],
+    hot: ['a4b', 'l4b', 'exchange', 'jw1', 'ljw1'],
+    panel: { chip: 'Step 4b', c: COLOR.blue, title: 'Token exchange, bound to a key',
+      facts: ['Employee token + agent token → <b>one token</b>: sub = employee, act = agent · <b>no impersonation</b>',
+              'New: the token is <b>bound to the MCP server\'s key (DPoP)</b>, so a copied token is useless',
+              'Agent Identity first checks the <b>IdP\'s signature</b> with its published keys (JWKS)'],
+      extra: `<div class="code">{ <span class="k">"sub"</span>: "rm-0427",
+  <span class="k">"act"</span>: { <span class="k">"sub"</span>: "payments-assistant" },
+  <span class="k">"cnf"</span>: { <span class="k">"jkt"</span>: "Q8Xp…" } }   <span class="c">← DPoP key</span></div>
+        <div class="note">Token values are illustrative.</div>` } },
+  { id: 's4c', frame: ['rar', 'mcp'], lit: ['zAid', 'rar', 'exchange', 'mcp', 'n4a'], hot: ['a4c', 'l4c', 'rar', 'n4a'],
+    panel: { chip: 'Step 4c', c: COLOR.blue, title: 'One token per action',
+      facts: ['Rich authorization details name exactly which <b>database login</b> this action may get',
+              'New: an <b>amount ceiling</b>, the <b>payee</b> and the <b>account</b>: a transaction, not just a role',
+              'New: the token lives <b>60 seconds or less</b>'],
+      extra: `<div class="code"><span class="k">"authorization_details"</span>: [{
+  <span class="k">"type"</span>: "payment_initiation",
+  <span class="k">"max_amount"</span>: { <span class="k">"value"</span>: <span class="n">25000</span>, <span class="k">"currency"</span>: "CAD" },
+  <span class="k">"payee"</span>: "acct-…4471",
+  <span class="k">"account"</span>: "chq-…0912" }]</div>` + rn([4, '<em>Role, not transaction</em>: v1 granted a role for two minutes']) } },
+  { id: 's5', frame: ['zAid'], lit: ['zAid', 'zAidHA', 'ciba', 'registry', 'exchange', 'rar', 'phone'], hot: ['ciba'],
+    panel: { chip: 'Step 5', c: COLOR.blue, title: 'Approve high risk on your own phone', isNew: true,
+      facts: ['Above a set amount, or for a <b>new payee</b>, Agent Identity asks the employee to approve',
+              'The request arrives on the employee\'s <b>own phone</b> (OpenID CIBA), <b>before</b> the action token is issued',
+              'A hijacked session or an injected prompt <b>cannot approve a payment</b> on its own'] } },
+  { id: 's6', frame: ['zVault', 'mcp'], lit: ['zBank', 'zVault', 'zVaultHA', 'mcp', 'trust', 'entities', 'ceiling'],
+    hot: ['a6', 'l6', 'trust', 'jw2', 'ljw2'],
+    panel: { chip: 'Step 6', c: COLOR.gold, title: 'Ask Vault for a login',
+      facts: ['The tools server presents the <b>per-action token</b> to <b>HashiCorp Vault Enterprise</b>',
+              'Vault checks Agent Identity\'s signature; the <b>trust profile</b> maps user = sub and agent = act.sub',
+              '<b>Entities</b> link the employees and the agent to their Agent Identity IDs',
+              'New: Vault <b>acts on CAEP revocations</b> at once'] } },
+  { id: 's6x', frame: ['zVault'], lit: ['zVault', 'zVaultHA', 'trust', 'entities', 'ceiling', 'n4a'], hot: ['decision', 'ceiling', 'entities'],
+    panel: { chip: 'Step 6', c: COLOR.gold, title: 'Three yeses, checked online',
+      extra: `<div class="formula"><span>employee's policy</span><em>∩</em><span>agent's ceiling</span><em>∩</em><span>token's request</span></div>
+        <table class="dec">
+          <tr><td>Manager initiates a payment</td><td class="ok">✓ allowed</td></tr>
+          <tr><td>Manager cancels a payment</td><td class="no">✗ never cancel</td></tr>
+          <tr><td>Teller initiates a payment</td><td class="no">✗ view only</td></tr></table>
+        <ul class="facts" style="margin-top:14px"><li>New: for high-risk actions, Vault also <b>checks online</b> that nothing was revoked</li></ul>` } },
+  { id: 's6y', frame: ['zVault'], lit: ['zVault', 'zVaultHA', 'decision', 'entities', 'ceiling', 'trust'],
+    hot: ['aAllow', 'lAllow', 'dbengine', 'audit', 'ks2'],
+    panel: { chip: 'Step 6', c: COLOR.gold, title: 'Allowed: a two-minute user, view only',
+      facts: ['Vault\'s <b>database engine</b> creates a database user that lives <b>two minutes</b>',
+              'New: that user can only <b>view</b>; payments go through the hub',
+              'The <b>audit log</b> names the employee, the agent and the transaction',
+              '<b>Kill switch 2</b>: disable the agent\'s entity, and no login is issued'] } },
+  { id: 's7a', frame: ['mcp', 'db', 'dbengine'], lit: ['zBank', 'mcp', 'db', 'zVault', 'dbengine'], hot: ['a7a', 'l7a', 'db', 'aCreate', 'lCreate'],
+    panel: { chip: 'Step 7a', c: COLOR.green, title: 'Read, then it expires',
+      facts: ['The tools server reads the <b>payments database</b> with the two-minute user',
+              'Vault created that user; two minutes later it is gone: <b>nothing to steal, nothing to reuse</b>'] } },
+  { id: 's7b', frame: ['mcp', 'hub', 'ks3'], lit: ['zBank', 'mcp', 'hub', 'ks3', 'n4b'], hot: ['a7b', 'l7b', 'hub', 'n4b'],
+    panel: { chip: 'Step 7b', c: COLOR.navy, title: 'Pay through the hub', isNew: true,
+      facts: ['To pay, the tools server calls the <b>payments hub</b> with the per-action token',
+              'The hub is now <b>the only path that writes payments</b>: no agent writes to a table'] } },
+  { id: 's8', frame: ['hub', 'db', 'ks3'], lit: ['zBank', 'hub', 'db', 'ks3', 'mcp'], hot: ['a8', 'l8', 'hub', 'ks3', 'db'],
+    panel: { chip: 'Step 8', c: COLOR.green, title: 'Checks first, then the write', isNew: true,
+      facts: ['<b>Fraud scoring</b>, <b>sanctions screening</b>, <b>amount limits</b> and <b>maker-checker</b> run first',
+              'Only then does the hub write the payment',
+              '<b>Kill switch 3</b> (new) freezes anything the agent has queued'] } },
+  { id: 'feed', frame: ['mcp', 'feed'], lit: ['zBank'], hot: ['mcp', 'aFeed', 'feed'],
+    panel: { chip: 'On record', c: COLOR.navy, title: 'Activity feed → SIEM / SOAR',
+      facts: ['Every action is recorded with the <b>employee</b>, the <b>agent</b>, the <b>token</b> and the <b>decision</b>',
+              'The SIEM and SOAR see the whole chain, and playbooks act on it'] } },
+
+  { id: 'kills', frame: ['ks0', 'ks1', 'ks2', 'ks3'], lit: ['zAcp', 'zAid', 'zBank', 'zVault', 'lifecycle', 'registry', 'entities', 'hub', 'caep'],
+    hot: ['ks0', 'ks1', 'ks2', 'ks3', 'aKs1'],
+    panel: { chip: 'Control', c: COLOR.red, title: 'Four kill switches',
+      extra: `<div class="kss">
+        <div><b>0</b><span>Agent platform: stop the agent<small>the agent lifecycle, now required</small></span></div>
+        <div><b>1</b><span>Agent Identity: suspend the agent<small>pushed at once to every service via CAEP</small></span></div>
+        <div><b>2</b><span>Vault: disable the agent's entity<small>no database login, whatever the tokens say</small></span></div>
+        <div><b>3</b><span>Payments hub: freeze its payments <span class="nw">NEW</span><small>nothing the agent queued goes out</small></span></div></div>
+        <div class="note">Any one of them cuts the chain.</div>` } },
+  { id: 'soc', frame: ['zSoc'], lit: ['zSoc', 'soc'], hot: ['zSoc', 'soc'],
+    panel: { chip: 'Response', c: COLOR.band, title: 'The SOC, with target times',
+      facts: ['Playbooks: <b>block</b> in seconds, <b>revoke</b> in under a minute, <b>suspend</b> an agent in under five minutes',
+              'Kill switches 0–3 are <b>drilled every quarter</b>',
+              '<b>Shared signals</b>: indicators to and from CCCS, FS-ISAC and suppliers such as Bell'],
+      extra: '<div class="note">Target times are proposals to agree with the bank\'s SOC.</div>' } },
+  { id: 'res', frame: ['zRes', 'vaultHA'], lit: ['zRes', 'res', 'zVault', 'vaultHA', 'n1b', 'n1c'], hot: ['zRes', 'res', 'vaultHA', 'n1b', 'n1c'],
+    panel: { chip: 'Resilience', c: COLOR.green, title: 'Keeps running, stops safely', isNew: true,
+      facts: ['<b>Agent Identity</b>: active-active in two regions; signing keys rotate with overlap',
+              '<b>Vault</b>: three-node HA cluster, a DR replica in region B, HSM auto-unseal',
+              '<b>Fails closed</b>: if either is down, agents stop, payments wait, staff carry on',
+              'Failover tested against <b>RTO / RPO</b> per service (OSFI E-21)'],
+      extra: rn([1, '<em>No HA or DR</em> was shown for the two services on every action\'s path']) } },
+
+  { id: 'edge', frame: ['gSpeed', 'gExpo'], lit: ['zEdge', 'gRemote', 'gSpeed', 'gApi', 'gVendor', 'gExpo', 'gEmail', 'n8b'],
+    hot: ['gSpeed', 'gExpo', 'n8b'],
+    panel: { chip: 'Around the path', c: COLOR.orange, title: 'The internet edge', isNew: true,
+      facts: ['Every door mapped; <b>no default passwords</b>; <b>critical patches in 24 hours</b>',
+              '<b>MFA or passkeys</b> on VPN and webmail; no admin portal on the internet',
+              '<b>Machine-speed defence</b>: rate limits, lockout, bot and agent detection'] } },
+  { id: 'third', frame: ['zThird', 'gVendor'], lit: ['zThird', 'pVen', 'supplier', 'zEdge', 'gVendor'], hot: ['aVen', 'gVendor', 'supplier'],
+    panel: { chip: 'Around the path', c: COLOR.teal, title: 'Third parties', isNew: true,
+      facts: ['Vendor staff sign in through <b>B2B federation</b>, time-boxed and just in time',
+              'A <b>supplier register</b> records what each supplier holds; each gets <b>only the data it needs</b>',
+              'Supplier oversight under <b>OSFI B-10</b>'] } },
+  { id: 'ops', frame: ['zOps', 'gEmail'], lit: ['zOps', 'desk', 'zEdge', 'gEmail'], hot: ['desk', 'aDesk'],
+    panel: { chip: 'Around the path', c: COLOR.steel, title: 'The disclosure desk', isNew: true,
+      facts: ['Data requests from authorities go to <b>one desk</b>, never to an inbox',
+              'Nothing leaves before a <b>callback</b> on an independently found number, and <b>four-eyes</b> release',
+              'An agent may <b>draft</b> a reply, <b>never send</b> it; every release is logged'] } },
+  { id: 'pre', frame: ['zPre'], lit: ['zPre', 'pre'], hot: ['zPre', 'pre'],
+    panel: { chip: 'Around the path', c: COLOR.steel, title: 'Pre-production & test', isNew: true,
+      facts: ['Held to <b>production\'s identity rules</b>: passkeys, Agent Identity, Vault, two-minute credentials',
+              '<b>Masked or synthetic data</b> only; real data found there is an ISPM finding',
+              '<b>No shared trust</b> with production; watched by ITDR'] } },
+  { id: 'admin', frame: ['zAdm'], lit: ['zAdm', 'adm', 'n7'], hot: ['zAdm', 'adm', 'n7'],
+    panel: { chip: 'Around the path', c: COLOR.navy, title: 'The admin plane', isNew: true,
+      facts: ['<b>Privileged access (PAM)</b>: just-in-time admin rights, recorded sessions',
+              '<b>Four-eyes change control</b> for agent ceilings, Vault policies and Agent Identity settings',
+              '<b>Break-glass accounts</b>: sealed, and alerted on every use'],
+      extra: rn([7, '<em>No admin plane</em>: who could change a ceiling or a policy?']) } },
+  { id: 'observe', frame: [0, 0, 1545, 1200], lit: 'all', hot: ['band', 'obs', 'n8a'],
+    panel: { chip: 'Across everything', c: COLOR.band, title: 'ISPM + ITDR over the whole estate',
+      facts: ['<b>Discovers</b> every identity: employees, agents, service and vendor accounts',
+              '<b>In every environment</b>: production, pre-production, test and the internet edge',
+              '<b>Detects</b> posture gaps and live threats, and <b>responds</b> with SOAR playbooks and the kill switches'],
+      extra: `<div class="chain"><b style="font-weight:600">Maps</b><span>employee</span><i>→</i><span>agent</span><i>→</i><span>token</span><i>→</i><span>Vault login</span><i>→</i><span>data</span></div>`
+        + rn([8, '<em>Only the agent path</em> was modelled in v1']) } },
+
+  { id: 'atkA', frame: ['zAtk', 'zPre'], lit: ['zAtk', 'attackers', 'zPre', 'pre'], hot: ['A', 'zPre'],
+    panel: { chip: 'Attack A', c: COLOR.red, title: 'Bell · November 2026',
+      facts: ['What Bell calls an <b>“agentic threat actor”</b> reached internal systems, including a <b>pre-production</b> environment',
+              'Customer data from five brands was exposed; the way in has <b>not been disclosed</b>',
+              'v2: pre-production follows <b>production\'s rules</b>, shares no trust, and is watched by ITDR'],
+      extra: '<div class="src">Sources: CBC News; The Globe and Mail; BreachNews</div>' } },
+  { id: 'atkB', frame: ['attackers', 'gExpo'], lit: ['zAtk', 'attackers', 'zEdge', 'gExpo', 'gSpeed'], hot: ['B', 'gExpo', 'gSpeed'],
+    panel: { chip: 'Attack B', c: COLOR.red, title: 'Swiss NCSC · November 2026',
+      facts: ['The first confirmed attacks run with <b>AI agents</b>: five cases, three against critical infrastructure',
+              'The way in: <b>default or easily guessed passwords</b>, and <b>known, unpatched flaws</b> on internet-facing systems',
+              'v2: every door mapped, <b>patches in 24 hours</b>, <b>passkeys</b> on every door, machine-speed blocking'],
+      extra: '<div class="src">Sources: Swiss NCSC advisory, via The Hacker News and Security Affairs</div>' } },
+  { id: 'atkC', frame: ['zThird', 'zAtk'], lit: ['zThird', 'supplier', 'pVen', 'zAtk', 'attackers'], hot: ['C', 'supplier'],
+    panel: { chip: 'Attack C', c: COLOR.red, title: 'Chain IQ (UBS, Pictet) · June 2025',
+      facts: ['A procurement supplier was breached; it said <b>19 other companies</b> were also targeted',
+              'UBS: data on tens of thousands of employees, no client data. Pictet: invoice data',
+              'v2: a <b>supplier register</b>, the minimum data shared, <b>time-boxed federated</b> vendor access'],
+      extra: '<div class="src">Sources: CNN; Tech Monitor; CPO Magazine</div>' } },
+  { id: 'atkD', frame: ['zAtk', 'zOps', 'gEmail'], lit: ['zAtk', 'attackers', 'zEdge', 'gEmail', 'zOps', 'desk'], hot: ['D', 'gEmail', 'aDesk', 'desk'],
+    panel: { chip: 'Attack D', c: COLOR.red, title: 'Revolut · 2026',
+      facts: ['Attackers took over an Italian government agency\'s <b>certified mailbox</b> and posed as police',
+              'Revolut confirmed it disclosed customer data; the attacker claims <b>about 700 customers</b>',
+              'v2: the disclosure desk <b>calls back</b> on an independently found number; four eyes; agents never send'],
+      extra: '<div class="src">Sources: Cybernews; Silicon UK; Swiss Observer. Customer figures are the attacker\'s claims.</div>' } },
+
+  { id: 'notes', frame: ['rv'], lit: ['rv', 'rv1', 'rv2', 'rv3', 'rv4', 'rv5', 'rv6', 'rv7', 'rv8', 'rhead'], hot: ['rv'] },
+  { id: 'recap', frame: ALL, lit: 'all', hot: FLOW.concat(['ks0', 'ks1', 'ks2', 'ks3']) },
+];
+
+/* ------------------------------------------------------------------ steps */
+let cur = 0;
+function renderPanel(p) {
+  if (!p) { panel.classList.remove('on'); return; }
+  const fill = () => {
+    panel.style.setProperty('--c', p.c);
+    panel.innerHTML = `<span class="chip" style="--c:${p.c}">${p.chip}</span>${p.isNew ? '<span class="chip new">New in v2</span>' : ''}
+      <h2>${p.title}</h2>${p.facts ? `<ul class="facts">${p.facts.map((f) => `<li>${f}</li>`).join('')}</ul>` : ''}${p.extra || ''}`;
+    panel.classList.add('on');
+  };
+  if (panel.classList.contains('on')) { panel.classList.remove('on'); setTimeout(fill, 350); } else fill();
+}
+function go(i, instant = false) {
+  cur = Math.max(0, Math.min(STEPS.length - 1, typeof i === 'string' ? STEPS.findIndex((s) => s.id === i) : i));
+  const st = STEPS[cur];
+  const hot = new Set(st.hot);
+  const lit = st.lit === 'all' ? null : new Set(st.lit);
+  NODES.forEach((n) => {
+    const e = EL[n.id];
+    const isHot = matches(e, hot);
+    n.classList.toggle('dim', !(isHot || !lit || matches(e, lit)));
+    n.classList.toggle('hot', isHot);
+  });
+  frameTo(st.frame, st.panel ? AREA.panel : AREA.full, instant);
+  renderPanel(st.panel);
+  document.getElementById('pos').textContent = `${cur + 1} / ${STEPS.length} · ${st.panel ? st.panel.chip : 'Overview'}`;
+}
+
+// Fits the 1920x1080 stage into the window (the film runs at exactly that size).
+function fit() {
+  const f = document.getElementById('fit');
+  if (filmMode) { f.style.transform = 'none'; return; }
+  const k = Math.min(innerWidth / STAGE.w, innerHeight / STAGE.h);
+  f.style.transform = `translate(${(innerWidth - STAGE.w * k) / 2}px, ${(innerHeight - STAGE.h * k) / 2}px) scale(${k})`;
+}
+
+fit();
+go(0, true);
+addEventListener('resize', fit);
+document.getElementById('next').addEventListener('click', () => go(cur + 1));
+document.getElementById('prev').addEventListener('click', () => go(cur - 1));
+addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); go(cur + 1); }
+  if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(cur - 1); }
+});
+
+// The film's handle on the page.
+window.arch2 = {
+  film() { filmMode = true; document.body.classList.add('film'); fit(); },
+  go,
+  steps: () => STEPS.map((s) => s.id),
+};
+</script>
+</body>
+</html>
