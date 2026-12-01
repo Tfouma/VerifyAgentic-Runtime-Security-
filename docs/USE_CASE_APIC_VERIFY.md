@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Use case ID** | UC-API-01 |
-| **Business** | A fictional insurer, "Northwind Assurance". It runs a Claims Portal, a claims AI assistant, a Customer API and a Payments (refunds) API. |
+| **Business** | A fictional Canadian insurer, "Northwind Assurance", serving policyholders in Canada and the US. Amounts are in CAD. It runs a Claims Portal, a claims AI assistant, a Customer API and a Payments (refunds) API. |
 | **Products** | IBM API Connect (Developer Portal, API Manager, DataPower API Gateway), webMethods Integration, IBM Verify. IBM Verify Identity Protection is an optional extension (section 6). |
 | **Companion assets** | Runnable simulation in `apic_demo/` · interactive page `apic_demo/architecture.html` · playbook `docs/APIC_VERIFY_DEMO.md` |
 
@@ -25,8 +25,8 @@ within that person's role, limits and region, and is traceable afterwards.**
 | Actor | Type | Description |
 |---|---|---|
 | **Dana Reyes** | Developer (partner) | Builds the Claims Portal app and the claims assistant. Registers them in the Developer Portal. |
-| **Alice Moreau** | Employee, support (role `csr`, region EU) | Reads customer records and issues refunds up to €1,000. |
-| **Bob Lindqvist** | Employee, team lead (role `team-lead`), leaves the company | May export customer lists and refund up to €10,000 while employed. |
+| **Alice Moreau** | Employee, support (role `csr`, region CA) | Reads customer records and issues refunds up to $1,000 CAD. |
+| **Bob Lindqvist** | Employee, team lead (role `team-lead`), leaves the company | May export customer lists and refund up to $10,000 CAD while employed. |
 | **Claims assistant** | AI agent | Acts for Alice inside the Claims Portal. |
 | **External attacker** | Threat actor | Holds a leaked API key or a phished password. |
 | **Security / audit team** | Stakeholder | Has to answer "who did this?" for any API call. |
@@ -39,7 +39,7 @@ within that person's role, limits and region, and is traceable afterwards.**
 | API Connect Developer Portal | Developer onboarding, app registration, plan subscription, API key (client ID) issue |
 | DataPower API Gateway (API Connect) | Enforces security definitions and policies on every call |
 | webMethods Integration | Flows behind the gateway; connectors to the CRM and payments systems |
-| CRM, Payments | Backends with six customers (3 EU, 3 US) and a refunds ledger |
+| CRM, Payments | Backends with six customers (3 Canada, 3 US) and a refunds ledger |
 | Active Directory | Source of truth for people, roles, regions and employment status |
 | IBM Verify | *Use case B only.* Identity provider: OIDC/OAuth 2.0, MFA, adaptive access, RBAC scopes, ABAC claims, token exchange, introspection |
 
@@ -70,23 +70,23 @@ within that person's role, limits and region, and is traceable afterwards.**
 3. Alice opens customer C-101. The app calls `GET /customers/C-101` with the API key.
 4. The gateway validates the key and plan and forwards the call to webMethods, which reads the CRM.
 5. The record is returned. **The audit log records `claims-portal-7f3a` and no person.**
-6. Alice refunds €200 to C-101 (`POST /refunds`). Steps 4–5 repeat.
+6. Alice refunds $200 CAD to C-101 (`POST /refunds`). Steps 4–5 repeat.
 
 ### Alternative flows (abuse): what happens
 
 | # | Trigger | Flow | Result |
 |---|---|---|---|
 | A1 | **Leaked key.** The key is committed to a public Git repo | Attacker calls `GET /customers?all=true` with the key | **200**: 6 customer records exposed |
-| A2 | **Leaver.** Bob is disabled in AD on Friday | Bob uses his saved app session to refund €9,500 to his own account | **200**: €9,500 paid out. AD is not in the path |
+| A2 | **Leaver.** Bob is disabled in AD on Friday | Bob uses his saved app session to refund $9,500 CAD to his own account | **200**: $9,500 CAD paid out. AD is not in the path |
 | A3 | **Over-reach (RBAC).** Alice exports all customers | The app plan includes export, so the gateway allows it | **200**: 6 records exposed |
-| A4 | **Data residency (ABAC).** Alice (EU) opens C-204 (US) | No attribute check exists | **200**: 1 record exposed |
-| A5 | **Above authority (ABAC).** Alice refunds €25,000 | No limit check exists | **200**: €25,000 paid out |
-| A6 | **Phished password.** Attacker signs in from abroad at 03:10 | The app's local login accepts the password | **200**: €800 paid out |
+| A4 | **Data residency (ABAC).** Alice (Canada) opens C-204 (US) | No attribute check exists | **200**: 1 record exposed |
+| A5 | **Above authority (ABAC).** Alice refunds $25,000 CAD | No limit check exists | **200**: $25,000 CAD paid out |
+| A6 | **Phished password.** Attacker signs in from abroad at 03:10 | The app's local login accepts the password | **200**: $800 CAD paid out |
 | A7 | **Hijacked agent.** A prompt hidden in an attachment tells the assistant to export everything | The agent uses the shared app key | **200**: 6 records exposed |
 
 ### Postconditions
 - Legitimate work served: **3 of 3**.
-- Abuse stopped: **0 of 7**. 19 customer records exposed, €35,300 paid out.
+- Abuse stopped: **0 of 7**. 19 customer records exposed, $35,300 CAD paid out.
 - Allowed calls traced to a named person: **0 of 10**.
 
 ### Gaps
@@ -135,11 +135,11 @@ within that person's role, limits and region, and is traceable afterwards.**
    the Claims Portal and receives the API key. Verify records Dana as its owner.
 2. Alice signs in to the Claims Portal **through Verify** from her usual device (low
    risk). Verify issues a token with scopes `customers:read`, `payments:refund` and claims
-   `region=EU`, `refund_limit=1000`.
+   `region=CA`, `refund_limit=1000`.
 3. Alice opens C-101. The app sends the API key **and** the Bearer token.
 4. The gateway passes all six checks and forwards `sub=alice` to webMethods.
 5. The record is returned. **The audit log records `alice` on `claims-portal-7f3a`.**
-6. Alice refunds €200 to C-101. The ABAC check passes (€200 ≤ €1,000).
+6. Alice refunds $200 CAD to C-101. The ABAC check passes ($200 CAD ≤ $1,000 CAD).
 7. Alice asks the assistant to summarise C-101. Verify exchanges her token for an agent
    token (`act=claims-agent-91bc`, `customers:read`). The call passes, and the audit records
    **"alice via claims-agent-91bc"**.
@@ -149,16 +149,16 @@ within that person's role, limits and region, and is traceable afterwards.**
 | # | Trigger | Where it stops | Result |
 |---|---|---|---|
 | B1 | **Leaked key** | Step 2: no token presented | **401**: nothing exposed |
-| B2 | **Leaver**: Bob disabled in AD on Friday | Step 2: introspection returns `active=false` (AD status synced to Verify) | **401**: €0 |
+| B2 | **Leaver**: Bob disabled in AD on Friday | Step 2: introspection returns `active=false` (AD status synced to Verify) | **401**: $0 CAD |
 | B3 | **Over-reach**: Alice exports all | Step 4: `customers:export` is not in the `csr` role | **403** |
-| B4 | **Data residency**: Alice opens a US record | Step 5: region EU ≠ US | **403** |
-| B5 | **Above authority**: €25,000 | Step 5: exceeds `refund_limit` €1,000 | **403** |
-| B6 | **Phished password** from abroad | Verify sign-in: high risk, MFA demanded and failed. No token issued, so step 2 fails | **401**: €0 |
+| B4 | **Data residency**: Alice opens a US record | Step 5: region CA ≠ US | **403** |
+| B5 | **Above authority**: $25,000 CAD | Step 5: exceeds `refund_limit` $1,000 CAD | **403** |
+| B6 | **Phished password** from abroad | Verify sign-in: high risk, MFA demanded and failed. No token issued, so step 2 fails | **401**: $0 CAD |
 | B7 | **Hijacked agent** exports all | Step 4: delegated token holds `customers:read` only | **403** |
 
 ### Postconditions
 - Legitimate work served: **3 of 3** (no friction).
-- Abuse stopped: **7 of 7**. 0 records exposed, €0 paid out.
+- Abuse stopped: **7 of 7**. 0 records exposed, $0 CAD paid out.
 - Allowed calls traced to a named person: **3 of 3**. Agent calls also name the agent.
 
 ### Business rules
@@ -214,12 +214,12 @@ with your IBM team.
 | Small refund | ✅ 200 | ✅ 200 | — |
 | Agent reads one record for Alice | ✅ 200 | ✅ 200 (audited as Alice via agent) | Token exchange |
 | Leaked API key | ❌ 6 records | 🛡️ 401 | Token introspection |
-| Leaver | ❌ €9,500 | 🛡️ 401 | AD → Verify lifecycle |
+| Leaver | ❌ $9,500 CAD | 🛡️ 401 | AD → Verify lifecycle |
 | Export outside role | ❌ 6 records | 🛡️ 403 | Scope (RBAC) |
-| US record from EU | ❌ 1 record | 🛡️ 403 | Attributes (ABAC) |
-| Refund above limit | ❌ €25,000 | 🛡️ 403 | Attributes (ABAC) |
-| Phished password | ❌ €800 | 🛡️ 401 | Adaptive access (MFA) |
+| US record from Canada | ❌ 1 record | 🛡️ 403 | Attributes (ABAC) |
+| Refund above limit | ❌ $25,000 CAD | 🛡️ 403 | Attributes (ABAC) |
+| Phished password | ❌ $800 CAD | 🛡️ 401 | Adaptive access (MFA) |
 | Hijacked AI agent | ❌ 6 records | 🛡️ 403 | Delegated scope |
-| **Totals** | **0/7 stopped · 19 records · €35,300 · 0/10 traced** | **7/7 stopped · 0 · €0 · 3/3 traced** | |
+| **Totals** | **0/7 stopped · 19 records · $35,300 CAD · 0/10 traced** | **7/7 stopped · 0 · $0 CAD · 3/3 traced** | |
 
 Reproduce these numbers with `python3 -m apic_demo.run`.

@@ -11,9 +11,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 CUSTOMERS = [
-    {"id": "C-101", "name": "Ines Duarte", "region": "EU"},
-    {"id": "C-102", "name": "Lukas Brandt", "region": "EU"},
-    {"id": "C-103", "name": "Sofia Marino", "region": "EU"},
+    {"id": "C-101", "name": "Emilie Tremblay", "region": "CA"},
+    {"id": "C-102", "name": "Arjun Singh", "region": "CA"},
+    {"id": "C-103", "name": "Sofia Marino", "region": "CA"},
     {"id": "C-201", "name": "Grace Okafor", "region": "US"},
     {"id": "C-202", "name": "Daniel Price", "region": "US"},
     {"id": "C-204", "name": "Maya Chen", "region": "US"},

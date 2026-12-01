@@ -10,6 +10,7 @@ import json
 import re
 from pathlib import Path
 
+from .money import CURRENCY
 from .scenario import both
 
 PAGE = Path(__file__).with_name("architecture.html")
@@ -18,6 +19,7 @@ PATTERN = re.compile(r'(<script id="data" type="application/json">)(.*?)(</scrip
 
 def main() -> None:
     data = {m: {"steps": r["steps"], "summary": r["summary"]} for m, r in both().items()}
+    data["currency"] = CURRENCY
     blob = json.dumps(data, separators=(",", ":"), default=sorted).replace("</", "<\\/")
     html = PAGE.read_text()
     new, n = PATTERN.subn(lambda m: m.group(1) + blob + m.group(3), html)

@@ -39,7 +39,7 @@ open `demo/attack_map.html` and step through it or click **Play chain**.
 `docs/APIC_VERIFY_DEMO.md` turns the API-management whiteboard into a demo. A developer portal
 issues API keys, apps call APIs through the API Connect gateway, webMethods connects them to backends,
 and IBM Verify (synced from AD) acts as the identity provider. Ten requests run twice. With API keys only,
-all 7 abuse attempts succeed: 19 records are exposed and €35,300 moves. With Verify, all 7 are stopped
+all 7 abuse attempts succeed: 19 records are exposed and $35,300 CAD moves. With Verify, all 7 are stopped
 and every legitimate call still goes through.
 
 | Path | What it is |

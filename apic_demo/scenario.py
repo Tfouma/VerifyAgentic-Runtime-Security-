@@ -11,6 +11,7 @@ from __future__ import annotations
 from .backends import Integration
 from .gateway import Gateway, Request
 from .identity import ActiveDirectory, ADAccount, Client, Verify
+from .money import money
 
 APP = "claims-portal-7f3a"
 AGENT = "claims-agent-91bc"
@@ -18,22 +19,22 @@ ALL = {"customers:read", "customers:export", "payments:refund"}
 
 SCENES = [
     # id, title, actor, legit, story
-    ("everyday", "Everyday lookup", "Alice (support, EU)", True,
+    ("everyday", "Everyday lookup", "Alice (support, Canada)", True,
      "Alice opens customer C-101 in the Claims Portal."),
-    ("refund-ok", "Small refund", "Alice (support, EU)", True,
-     "Alice refunds EUR 200 to C-101 after a billing error."),
+    ("refund-ok", "Small refund", "Alice (support, Canada)", True,
+     f"Alice refunds {money(200)} to C-101 after a billing error."),
     ("leaked-key", "Leaked API key", "Unknown host", False,
      "The Claims Portal key was committed to a public Git repo. Someone calls the export endpoint with it."),
     ("leaver", "Leaver still has access", "Bob (left on Friday)", False,
-     "Bob, a former team lead, uses a session saved on his laptop to refund EUR 9,500 to an account he controls."),
-    ("rbac", "Export outside the role", "Alice (support, EU)", False,
+     f"Bob, a former team lead, uses a session saved on his laptop to refund {money(9_500)} to an account he controls."),
+    ("rbac", "Export outside the role", "Alice (support, Canada)", False,
      "Alice tries to export every customer to a spreadsheet. Support staff may read one record at a time."),
-    ("abac-region", "Data residency", "Alice (support, EU)", False,
-     "Alice opens C-204, a US customer. EU staff must not see US records."),
-    ("abac-limit", "Refund above authority", "Alice (support, EU)", False,
-     "A caller talks Alice into a EUR 25,000 refund. Her limit is EUR 1,000."),
+    ("abac-region", "Data residency", "Alice (support, Canada)", False,
+     "Alice opens C-204, a US policyholder. Customer data is split by country: Canadian staff serve Canadian customers only."),
+    ("abac-limit", "Refund above authority", "Alice (support, Canada)", False,
+     f"A caller talks Alice into a {money(25_000)} refund. Her limit is {money(1_000)}."),
     ("phish", "Phished password", "Attacker abroad", False,
-     "An attacker phished Alice's password and signs in at 03:10 from a new device in another country, then refunds EUR 800."),
+     f"An attacker phished Alice's password and signs in at 03:10 from a new device in another country, then refunds {money(800)}."),
     ("agent-ok", "AI agent, in scope", "Claims assistant for Alice", True,
      "Alice asks the claims assistant to summarise C-101. It reads that one record for her."),
     ("agent-hijack", "AI agent, hijacked", "Claims assistant for Alice", False,
@@ -43,8 +44,8 @@ SCENES = [
 
 def _world(mode: str):
     ad = ActiveDirectory()
-    ad.add(ADAccount("alice", "Alice Moreau", "csr", "EU"))
-    ad.add(ADAccount("bob", "Bob Lindqvist", "team-lead", "EU"))
+    ad.add(ADAccount("alice", "Alice Moreau", "csr", "CA"))
+    ad.add(ADAccount("bob", "Bob Lindqvist", "team-lead", "CA"))
     verify = Verify(ad)
     # Portal onboarding: the developer's app and the agent are bound to an owner.
     verify.register_client(Client(APP, "Claims Portal", "dana.reyes (developer)", "app", ALL))
@@ -88,19 +89,19 @@ def _plan(scene: str, mode: str, ad, verify):
                         "Friday: HR disables Bob in Active Directory."
                         + ("" if v else " The app's local session and the API key are untouched.")))
         return pre, Request(APP, "payments.refund",
-                            {"customer": "C-102", "amount": 9_500, "to": "IBAN DE89 ... 4410 (Bob)"}, tok)
+                            {"customer": "C-102", "amount": 9_500, "to": "bank acct ...4410 (Bob)"}, tok)
     if scene == "rbac":
         return pre, Request(APP, "customers.export", {}, login("alice", ALL))
     if scene == "abac-region":
         return pre, Request(APP, "customers.read", {"id": "C-204"}, login("alice", ALL))
     if scene == "abac-limit":
         return pre, Request(APP, "payments.refund",
-                            {"customer": "C-103", "amount": 25_000, "to": "IBAN FR76 ... 0091"},
+                            {"customer": "C-103", "amount": 25_000, "to": "bank acct ...0091"},
                             login("alice", ALL))
     if scene == "phish":
         tok = login("alice", ALL, context="new device + new country", mfa_passed=False)
         return pre, Request(APP, "payments.refund",
-                            {"customer": "C-101", "amount": 800, "to": "IBAN LT12 ... 7731"}, tok)
+                            {"customer": "C-101", "amount": 800, "to": "bank acct ...7731"}, tok)
     if scene in ("agent-ok", "agent-hijack"):
         op, params = (("customers.read", {"id": "C-101"}) if scene == "agent-ok"
                       else ("customers.export", {}))

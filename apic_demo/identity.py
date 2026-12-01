@@ -22,7 +22,7 @@ ROLE_SCOPES: dict[str, set[str]] = {
     "analyst": {"customers:read", "customers:export"},
 }
 
-# ABAC input: the refund authority attached to each role, in EUR.
+# ABAC input: the refund authority attached to each role (see money.CURRENCY).
 ROLE_REFUND_LIMIT: dict[str, int] = {"csr": 1_000, "team-lead": 10_000, "analyst": 0}
 
 
@@ -31,7 +31,7 @@ class ADAccount:
     uid: str
     name: str
     role: str
-    region: str  # EU | US
+    region: str  # CA | US
     enabled: bool = True
 
 

@@ -71,6 +71,8 @@ key only** and **API Connect + IBM Verify**, click any of the ten requests, or p
 **Play all ten**. The page shows the request travelling through the architecture and
 stopping at the exact gateway check that denies it.
 
+Amounts are in **CAD**. For a US audience, set `CURRENCY = "USD"` in `apic_demo/money.py` and run `python3 -m apic_demo.export`. The figures stay the same; only the currency label changes.
+
 After changing a scene in `apic_demo/scenario.py`, run `python3 -m apic_demo.export` to
 refresh the data embedded in the page. A test fails if the page and the model disagree.
 
@@ -93,13 +95,13 @@ must succeed both times, which shows that the controls don't slow the business.
 | # | Scene | API key only | + IBM Verify | Control that fires | The point to make |
 |---|---|---|---|---|---|
 | 1 | Everyday lookup | 200 | 200 | — | No friction for real work |
-| 2 | Small refund (€200) | 200 | 200 | — | Same |
+| 2 | Small refund ($200 CAD) | 200 | 200 | — | Same |
 | 3 | **Leaked API key** exports all customers | 200, 6 records | **401** | Token introspection | A key alone is no longer enough. It must come with a person's token |
-| 4 | **Leaver** refunds €9,500 from a saved session | 200, €9,500 | **401** | AD disable → Verify → introspection | Offboarding in AD now reaches the APIs |
+| 4 | **Leaver** refunds $9,500 CAD from a saved session | 200, $9,500 CAD | **401** | AD disable → Verify → introspection | Offboarding in AD now reaches the APIs |
 | 5 | Support agent **exports everything** | 200, 6 records | **403** | Scope (RBAC) | The role decides the operation, not the app's plan |
-| 6 | EU staff reads a **US record** | 200, 1 record | **403** | Attributes (ABAC) | Data residency enforced per record |
-| 7 | Refund **above authority** (€25,000) | 200, €25,000 | **403** | Attributes (ABAC) | Limits come from who the person is |
-| 8 | **Phished password** from abroad at 03:10 | 200, €800 | **401** | Verify adaptive access (MFA) | Risk-based sign-in stops the attacker before any token exists |
+| 6 | Canadian staff reads a **US record** | 200, 1 record | **403** | Attributes (ABAC) | Data residency enforced per record |
+| 7 | Refund **above authority** ($25,000 CAD) | 200, $25,000 CAD | **403** | Attributes (ABAC) | Limits come from who the person is |
+| 8 | **Phished password** from abroad at 03:10 | 200, $800 CAD | **401** | Verify adaptive access (MFA) | Risk-based sign-in stops the attacker before any token exists |
 | 9 | AI agent reads one record for Alice | 200 | 200 | — | Agents work. The audit shows *Alice via claims-agent* |
 | 10 | AI agent **prompt-injected** to export all | 200, 6 records | **403** | Delegated scope (token exchange) | The agent can never hold more than the person delegated |
 
@@ -109,7 +111,7 @@ must succeed both times, which shows that the controls don't slow the business.
 |---|---|---|
 | Abuse stopped | 0 of 7 | **7 of 7** |
 | Customer records exposed | 19 | **0** |
-| Money moved by abuse | €35,300 | **€0** |
+| Money moved by abuse | $35,300 CAD | **$0 CAD** |
 | Legitimate work served | 3 of 3 | **3 of 3** |
 | Allowed calls traced to a named person | 0 of 10 | **3 of 3** |
 
@@ -125,7 +127,7 @@ All figures are fictional and come from the simulation.
 | **API product owner** | Plans and subscriptions still work as before. The identity layer adds who-may-do-what without rewriting APIs. Partners and developers sign in once, with Verify SSO, to the portal. |
 | **Developers** | Standard OAuth 2.0 / OIDC, with no custom auth code in each API. Self-service onboarding in the portal. |
 | **Integration / backend teams** | webMethods flows receive a verified identity, so backends can log and decide on it without each system integrating with AD. |
-| **Audit / compliance** | One trail from the AD account to the token, the API call and the backend record. Data-residency and limit rules are applied centrally (useful for evidence for regulations such as DORA, PSD2 SCA or GDPR; confirm scope with the client's compliance team). |
+| **Audit / compliance** | One trail from the AD account to the token, the API call and the backend record. Data-residency and limit rules are applied centrally (useful as evidence for Canadian obligations such as PIPEDA, Quebec Law 25 and OSFI Guideline B-13 for federally regulated financial institutions; confirm scope with the client's compliance team). |
 | **AI programme** | Agents get their own client identity and a *delegated* token from a human, limited to that human's scope. This links to the agentic demo in this repo (`docs/WORKSHOP_PLAN.md`). |
 
 ---
@@ -249,7 +251,7 @@ documentation for the versions you deploy.**
 | Time | Block |
 |---|---|
 | 5 min | Redraw their architecture on the whiteboard: where do API keys live today? |
-| 10 min | Open the architecture page in **API key only** mode and press **Play all ten**. Let the scoreboard land: 0 of 7 stopped, 19 records, €35,300. |
+| 10 min | Open the architecture page in **API key only** mode and press **Play all ten**. Let the scoreboard land: 0 of 7 stopped, 19 records, $35,300 CAD. |
 | 15 min | Switch to **API Connect + IBM Verify** and replay. Pause on scenes 3, 4, 8 and 10 and ask, *"Would you catch this today?"* |
 | 15 min | Discovery questions (below). |
 | 15 min | Agree the proof of value: their top three APIs, their AD and five of the ten scenes. |
@@ -276,4 +278,4 @@ documentation for the versions you deploy.**
 
 Don't quote breach costs or the share of breaches caused by API keys unless you take the
 number from a current, citable source, such as the latest IBM *Cost of a Data Breach*
-report. The demo's own numbers (19 records, €35,300) are fictional and must be labelled that way.
+report. The demo's own numbers (19 records, $35,300 CAD) are fictional and must be labelled that way.

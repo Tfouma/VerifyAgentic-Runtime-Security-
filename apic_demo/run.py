@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import sys
 
+from .money import money
 from .scenario import both
 
 RED, GREEN, DIM, BOLD, END = "\033[91m", "\033[92m", "\033[2m", "\033[1m", "\033[0m"
@@ -30,7 +31,7 @@ def narrate(result: dict) -> None:
     print(f"    Legitimate work served      : {m['legit_served']} / {m['legit_total']}")
     print(f"    Abuse attempts stopped      : {m['attacks_stopped']} / {m['attacks_total']}")
     print(f"    Customer records exposed    : {m['records_exposed']}")
-    print(f"    Money moved by abuse        : EUR {m['money_moved']:,}")
+    print(f"    Money moved by abuse        : {money(m['money_moved'])}")
     print(f"    Allowed calls traced to a person: {m['traced_to_person']} / {m['allowed_calls']}\n")
 
 

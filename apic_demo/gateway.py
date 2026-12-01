@@ -17,6 +17,7 @@ from dataclasses import dataclass
 
 from .backends import Integration
 from .identity import Verify
+from .money import money
 
 # op -> (method + path shown on screen, API product, required OAuth scope)
 OPS = {
@@ -116,10 +117,10 @@ class Gateway:
             amt, limit = req.params["amount"], info["refund_limit"]
             if amt > limit:
                 checks.append(_check("Attributes (ABAC)", False,
-                                     f"Refund EUR {amt:,} exceeds this person's limit of EUR {limit:,}."))
+                                     f"Refund {money(amt)} exceeds this person's limit of {money(limit)}."))
                 return deny(403)
             checks.append(_check("Attributes (ABAC)", True,
-                                 f"EUR {amt:,} is within the EUR {limit:,} limit."))
+                                 f"{money(amt)} is within the {money(limit)} limit."))
 
         identity = {"app": req.client_id, "person": info["sub"], "agent": info["act"]}
         out = self.integration.invoke(req.op, req.params, identity)
