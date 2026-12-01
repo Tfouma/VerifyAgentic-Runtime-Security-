@@ -44,6 +44,7 @@ and every legitimate call still goes through.
 
 | Path | What it is |
 |------|------------|
+| `docs/USE_CASE_APIC_VERIFY.md` | Formal use case: actors, flows and abuse cases for API Connect without Verify, with Verify, and with Verify Identity Protection |
 | `docs/APIC_VERIFY_DEMO.md` | Whiteboard read-out, the ten scenes, value by audience, competitive positioning, live-lab build steps, workshop plan |
 | `apic_demo/architecture.html` | Interactive architecture: toggle API key only vs. + Verify and watch each request pass or stop at a specific gateway check |
 | `apic_demo/` (Python) | Mock AD, Verify, gateway, integration and backends |
