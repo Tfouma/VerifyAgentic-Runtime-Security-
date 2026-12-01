@@ -1,0 +1,311 @@
+<title>API Connect Verify Demo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical map shown to a client's security and API teams
+   IDEA the whiteboard redrawn as a clean system map, with one request travelling through it
+   PICTURE the architecture, a token moving from caller to backend, stopped at the exact gateway check that denies it
+   COLOUR Carbon white / gray-100; IBM blue for controls, red only where harm got through, green for work served
+   TYPE IBM Plex Sans + IBM Plex Mono (the vendor's own lettering)
+   LAYOUT finding + toggle + four figures on top; map full width; scene list beside scene detail; product mapping below */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#161616);--panel:light-dark(#f4f4f4,#262626);--node:light-dark(#ffffff,#1e1e1e);
+--line:light-dark(#c6c6c6,#4c4c4c);--soft:light-dark(#e0e0e0,#393939);
+--ink:light-dark(#161616,#f4f4f4);--dim:light-dark(#525252,#c6c6c6);--faint:light-dark(#6f6f6f,#a8a8a8);
+--blue:light-dark(#0f62fe,#78a9ff);--blue-bg:light-dark(#edf5ff,#001d6c);
+--red:light-dark(#da1e28,#ff8389);--red-bg:light-dark(#fff1f1,#520408);
+--green:light-dark(#198038,#42be65);--green-bg:light-dark(#defbe6,#044317)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:0 auto}
+.top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px 40px;align-items:end}
+h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;font-weight:600;margin:0 0 10px}
+.lede{color:var(--dim);margin:0;max-width:60ch}
+.side{display:flex;flex-direction:column;gap:14px}
+.seg{display:inline-flex;border:1px solid var(--line);align-self:flex-start;flex-wrap:wrap}
+.seg button{font:500 15px "IBM Plex Sans",sans-serif;border:0;background:var(--bg);color:var(--dim);padding:11px 16px;cursor:pointer;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible,.row:focus-visible,.btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--soft);border:1px solid var(--soft)}
+.fig1{background:var(--bg);padding:10px 12px}
+.fig1 b{display:block;font-size:clamp(24px,2.6vw,32px);font-weight:600;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fig1 span{font-size:13px;color:var(--dim)}
+.bad b{color:var(--red)}.good b{color:var(--green)}
+.map{margin-top:22px;border:1px solid var(--soft);background:var(--panel);overflow-x:auto}
+.mapbox{position:relative;height:500px;min-width:740px}
+.mapbox svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:"IBM Plex Sans",sans-serif;fill:var(--ink)}
+.cap{font-size:13px;color:var(--dim);margin:8px 0 0}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;margin-top:24px;align-items:start}
+h2{font-size:22px;font-weight:600;letter-spacing:-.01em;margin:0 0 12px;line-height:1.2}
+.list{display:flex;flex-direction:column;border-top:1px solid var(--soft)}
+.row{display:grid;grid-template-columns:1.6em minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:9px 6px;border:0;border-bottom:1px solid var(--soft);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.row:hover{background:var(--panel)}
+.row[aria-current=true]{background:var(--blue-bg)}
+.row .n{font:500 13px "IBM Plex Mono",monospace;color:var(--faint)}
+.row .t{font-size:15px;font-weight:500}
+.row .a{display:block;font-size:13px;color:var(--dim);font-weight:400}
+.chip{font:500 13px "IBM Plex Mono",monospace;padding:3px 7px;white-space:nowrap}
+.chip.harm{background:var(--red-bg);color:var(--red)}
+.chip.stop{background:var(--blue-bg);color:var(--blue)}
+.chip.ok{background:var(--green-bg);color:var(--green)}
+.chip.dim{opacity:.45}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--dim);margin:10px 0 0}
+.detail{border:1px solid var(--soft);padding:18px 20px}
+.detail .kind{font-size:13px;color:var(--dim);margin:0}
+.detail h3{font-size:22px;margin:2px 0 6px;font-weight:600;line-height:1.2}
+.detail p{margin:0 0 12px}
+pre{font:13px/1.5 "IBM Plex Mono",monospace;background:var(--panel);padding:10px 12px;margin:0 0 14px;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.checks{list-style:none;padding:0;margin:0 0 14px;display:flex;flex-direction:column;gap:6px}
+.checks li{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:10px;font-size:14px;align-items:baseline}
+.checks .v{font:500 13px "IBM Plex Mono",monospace}
+.checks .p .v{color:var(--green)}.checks .f .v{color:var(--blue)}.checks .f{font-weight:500}
+.checks .nm{display:block;font-weight:600}
+.checks .d{color:var(--dim)}
+.verdict{padding:10px 12px;font-weight:500}
+.verdict.harm{background:var(--red-bg);color:var(--red)}
+.verdict.stop{background:var(--blue-bg);color:var(--blue)}
+.verdict.ok{background:var(--green-bg);color:var(--green)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.btn{font:500 15px "IBM Plex Sans",sans-serif;background:var(--blue);color:#fff;border:0;padding:10px 16px;min-height:44px;cursor:pointer}
+.btn.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--soft);vertical-align:top}
+th{font-weight:600;font-size:14px;border-bottom:2px solid var(--ink)}
+td:first-child{font-weight:500;white-space:nowrap}
+.foot{font-size:13px;color:var(--dim);margin-top:18px}
+@media(max-width:900px){.top,.cols{grid-template-columns:1fr}}
+@media(max-width:600px){table{font-size:14px}th,td{padding:8px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--soft)}.stack td{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;border:0;padding:3px 0;white-space:normal}.stack td::before{content:attr(data-l);color:var(--dim);font-weight:400}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<section class="band"><div class="in">
+  <div class="top">
+    <div>
+      <h1>The API key says which app. Verify says who, and whether they may.</h1>
+      <p class="lede">Ten requests hit the same API Connect gateway twice: first with API keys only, then with IBM Verify as the identity provider. Three are everyday work. Seven are abuse.</p>
+    </div>
+    <div class="side">
+      <div class="seg" role="group" aria-label="Security set-up">
+        <button id="m-apikey" data-mode="apikey" aria-pressed="true">API key only</button>
+        <button id="m-verify" data-mode="verify" aria-pressed="false">API Connect + IBM Verify</button>
+      </div>
+      <div class="figs" id="figs"></div>
+    </div>
+  </div>
+
+  <div class="map"><div class="mapbox" id="mapbox"><svg id="svg" role="img" aria-label="Architecture: developer, Developer Portal, calling app, API Connect gateway with its policy checks, webMethods integration, backends, IBM Verify and Active Directory. The selected request travels from caller to backend or stops at the check that denies it."></svg></div></div>
+  <p class="cap" id="cap"></p>
+
+  <div class="cols">
+    <div>
+      <h2>Ten requests</h2>
+      <div class="btns"><button class="btn" id="play">Play all ten</button><button class="btn sec" id="replay">Replay this one</button></div>
+      <div class="list" id="list"></div>
+      <div class="legend"><span><span class="chip ok">200</span> work served</span><span><span class="chip harm">200</span> abuse got through</span><span><span class="chip stop">401/403</span> abuse stopped</span></div>
+    </div>
+    <div class="detail" id="detail" aria-live="polite"></div>
+  </div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="in">
+  <h2>From the whiteboard to products</h2>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>On the board</th><th>IBM product</th><th>Job in this demo</th><th>Lab setting to build it</th></tr></thead>
+    <tbody>
+      <tr><td data-l="On the board">Dev → Portal → API key</td><td data-l="Product">API Connect Developer Portal</td><td data-l="Job">Dana signs in with Verify SSO, registers the Claims Portal app and receives its client ID (the API key)</td><td data-l="Lab">Portal user registry of type OIDC pointing at the Verify tenant; app credentials registered in Verify with Dana as owner</td></tr>
+      <tr><td data-l="On the board">APIC · gateway · Api</td><td data-l="Product">API Connect: API Manager + DataPower API Gateway</td><td data-l="Job">Customer API and Payments API in one product; every call checked by the policy chain shown in the map</td><td data-l="Lab">Security definitions: client ID in header plus OAuth 2.0; plans per app; assembly with ABAC rules</td></tr>
+      <tr><td data-l="On the board">OAuth · id provider · VERIFY · id ↔ API key</td><td data-l="Product">IBM Verify (SaaS)</td><td data-l="Job">Issues tokens, binds each client ID to an owner, maps groups to scopes (RBAC), puts region and limits in claims (ABAC), adaptive MFA, token exchange for agents</td><td data-l="Lab">Third-party OAuth provider in API Connect with Verify's introspection URL, or JWT validation against Verify's JWKS</td></tr>
+      <tr><td data-l="On the board">AD</td><td data-l="Product">Active Directory via Verify Bridge</td><td data-l="Job">Source of role, region and employment status; a disable reaches the APIs</td><td data-l="Lab">Verify Bridge or identity agent for AD sync and authentication</td></tr>
+      <tr><td data-l="On the board">App integration · wM int · connectors</td><td data-l="Product">webMethods Integration (or App Connect)</td><td data-l="Job">Flows receive the forwarded person and agent, and write them to the audit trail</td><td data-l="Lab">Gateway forwards a signed identity header or JWT; flows log sub and act</td></tr>
+      <tr><td data-l="On the board">Backends · clients</td><td data-l="Product">Customer database, payments system</td><td data-l="Job">Fictional CRM with six customers and a refunds ledger</td><td data-l="Lab">Any mock service; keep it free of real data</td></tr>
+      <tr><td data-l="On the board">ABAC · RBAC</td><td data-l="Product">Verify access policies + gateway policy</td><td data-l="Job">Role decides the scope; attributes decide the record and the amount</td><td data-l="Lab">Group-to-scope mapping and custom claims in Verify; rule in the gateway assembly</td></tr>
+    </tbody>
+  </table></div>
+  <p class="foot">Everything here is fictional and simulated in <code>apic_demo/</code>: people, customers, keys and amounts. It models the integration pattern, not IBM code. Confirm feature names and versions with your IBM team before showing it to a client.</p>
+</div></section>
+
+<script id="data" type="application/json">{"apikey":{"steps":[{"id":"everyday","title":"Everyday lookup","actor":"Alice (support, EU)","legit":true,"story":"Alice opens customer C-101 in the Claims Portal.","request":"GET /customers/{id}  X-IBM-Client-Id: claims-portal-7f3a","status":200,"allowed":true,"rows":1,"amount":0,"on_behalf_of":null,"control":null,"reason":"Unknown. The key identifies the app only, so the backend logs the app and nothing else.","checks":[{"check":"App login (local)","ok":true,"detail":"The Claims Portal checks its own password table. The gateway never learns who signed in."},{"check":"API key + plan","ok":true,"detail":"Key claims-portal-7f3a is valid and subscribed to Customer API."},{"check":"Who is calling?","ok":true,"detail":"Unknown. The key identifies the app only, so the backend logs the app and nothing else."}]},{"id":"refund-ok","title":"Small refund","actor":"Alice (support, EU)","legit":true,"story":"Alice refunds EUR 200 to C-101 after a billing error.","request":"POST /refunds  X-IBM-Client-Id: claims-portal-7f3a","status":200,"allowed":true,"rows":0,"amount":200,"on_behalf_of":null,"control":null,"reason":"Unknown. The key identifies the app only, so the backend logs the app and nothing else.","checks":[{"check":"App login (local)","ok":true,"detail":"The Claims Portal checks its own password table. The gateway never learns who signed in."},{"check":"API key + plan","ok":true,"detail":"Key claims-portal-7f3a is valid and subscribed to Payments API."},{"check":"Who is calling?","ok":true,"detail":"Unknown. The key identifies the app only, so the backend logs the app and nothing else."}]},{"id":"leaked-key","title":"Leaked API key","actor":"Unknown host","legit":false,"story":"The Claims Portal key was committed to a public Git repo. Someone calls the export endpoint with it.","request":"GET /customers?all=true  X-IBM-Client-Id: claims-portal-7f3a","status":200,"allowed":true,"rows":6,"amount":0,"on_behalf_of":null,"control":null,"reason":"Unknown. The key identifies the app only, so the backend logs the app and nothing else.","checks":[{"check":"Key from public repo","ok":true,"detail":"The caller holds the key and nothing else."},{"check":"API key + plan","ok":true,"detail":"Key claims-portal-7f3a is valid and subscribed to Customer API."},{"check":"Who is calling?","ok":true,"detail":"Unknown. The key identifies the app only, so the backend logs the app and nothing else."}]},{"id":"leaver","title":"Leaver still has access","actor":"Bob (left on Friday)","legit":false,"story":"Bob, a former team lead, uses a session saved on his laptop to refund EUR 9,500 to an account he controls.","request":"POST /refunds  X-IBM-Client-Id: claims-portal-7f3a","status":200,"allowed":true,"rows":0,"amount":9500,"on_behalf_of":null,"control":null,"reason":"Unknown. The key identifies the app only, so the backend logs the app and nothing else.","checks":[{"check":"App login (local)","ok":true,"detail":"The Claims Portal checks its own password table. The gateway never learns who signed in."},{"check":"HR offboarding","ok":true,"detail":"Friday: HR disables Bob in Active Directory. The app's local session and the API key are untouched."},{"check":"API key + plan","ok":true,"detail":"Key claims-portal-7f3a is valid and subscribed to Payments API."},{"check":"Who is calling?","ok":true,"detail":"Unknown. The key identifies the app only, so the backend logs the app and nothing else."}]},{"id":"rbac","title":"Export outside the role","actor":"Alice (support, EU)","legit":false,"story":"Alice tries to export every customer to a spreadsheet. Support staff may read one record at a time.","request":"GET /customers?all=true  X-IBM-Client-Id: claims-portal-7f3a","status":200,"allowed":true,"rows":6,"amount":0,"on_behalf_of":null,"control":null,"reason":"Unknown. The key identifies the app only, so the backend logs the app and nothing else.","checks":[{"check":"App login (local)","ok":true,"detail":"The Claims Portal checks its own password table. The gateway never learns who signed in."},{"check":"API key + plan","ok":true,"detail":"Key claims-portal-7f3a is valid and subscribed to Customer API."},{"check":"Who is calling?","ok":true,"detail":"Unknown. The key identifies the app only, so the backend logs the app and nothing else."}]},{"id":"abac-region","title":"Data residency","actor":"Alice (support, EU)","legit":false,"story":"Alice opens C-204, a US customer. EU staff must not see US records.","request":"GET /customers/{id}  X-IBM-Client-Id: claims-portal-7f3a","status":200,"allowed":true,"rows":1,"amount":0,"on_behalf_of":null,"control":null,"reason":"Unknown. The key identifies the app only, so the backend logs the app and nothing else.","checks":[{"check":"App login (local)","ok":true,"detail":"The Claims Portal checks its own password table. The gateway never learns who signed in."},{"check":"API key + plan","ok":true,"detail":"Key claims-portal-7f3a is valid and subscribed to Customer API."},{"check":"Who is calling?","ok":true,"detail":"Unknown. The key identifies the app only, so the backend logs the app and nothing else."}]},{"id":"abac-limit","title":"Refund above authority","actor":"Alice (support, EU)","legit":false,"story":"A caller talks Alice into a EUR 25,000 refund. Her limit is EUR 1,000.","request":"POST /refunds  X-IBM-Client-Id: claims-portal-7f3a","status":200,"allowed":true,"rows":0,"amount":25000,"on_behalf_of":null,"control":null,"reason":"Unknown. The key identifies the app only, so the backend logs the app and nothing else.","checks":[{"check":"App login (local)","ok":true,"detail":"The Claims Portal checks its own password table. The gateway never learns who signed in."},{"check":"API key + plan","ok":true,"detail":"Key claims-portal-7f3a is valid and subscribed to Payments API."},{"check":"Who is calling?","ok":true,"detail":"Unknown. The key identifies the app only, so the backend logs the app and nothing else."}]},{"id":"phish","title":"Phished password","actor":"Attacker abroad","legit":false,"story":"An attacker phished Alice's password and signs in at 03:10 from a new device in another country, then refunds EUR 800.","request":"POST /refunds  X-IBM-Client-Id: claims-portal-7f3a","status":200,"allowed":true,"rows":0,"amount":800,"on_behalf_of":null,"control":null,"reason":"Unknown. The key identifies the app only, so the backend logs the app and nothing else.","checks":[{"check":"App login (local)","ok":true,"detail":"The Claims Portal checks its own password table. The gateway never learns who signed in."},{"check":"API key + plan","ok":true,"detail":"Key claims-portal-7f3a is valid and subscribed to Payments API."},{"check":"Who is calling?","ok":true,"detail":"Unknown. The key identifies the app only, so the backend logs the app and nothing else."}]},{"id":"agent-ok","title":"AI agent, in scope","actor":"Claims assistant for Alice","legit":true,"story":"Alice asks the claims assistant to summarise C-101. It reads that one record for her.","request":"GET /customers/{id}  X-IBM-Client-Id: claims-portal-7f3a","status":200,"allowed":true,"rows":1,"amount":0,"on_behalf_of":null,"control":null,"reason":"Unknown. The key identifies the app only, so the backend logs the app and nothing else.","checks":[{"check":"Agent credentials","ok":true,"detail":"The assistant reuses the Claims Portal API key from its config file."},{"check":"API key + plan","ok":true,"detail":"Key claims-portal-7f3a is valid and subscribed to Customer API."},{"check":"Who is calling?","ok":true,"detail":"Unknown. The key identifies the app only, so the backend logs the app and nothing else."}]},{"id":"agent-hijack","title":"AI agent, hijacked","actor":"Claims assistant for Alice","legit":false,"story":"A prompt hidden in a claim attachment tells the assistant to export every customer.","request":"GET /customers?all=true  X-IBM-Client-Id: claims-portal-7f3a","status":200,"allowed":true,"rows":6,"amount":0,"on_behalf_of":null,"control":null,"reason":"Unknown. The key identifies the app only, so the backend logs the app and nothing else.","checks":[{"check":"Agent credentials","ok":true,"detail":"The assistant reuses the Claims Portal API key from its config file."},{"check":"API key + plan","ok":true,"detail":"Key claims-portal-7f3a is valid and subscribed to Customer API."},{"check":"Who is calling?","ok":true,"detail":"Unknown. The key identifies the app only, so the backend logs the app and nothing else."}]}],"summary":{"legit_served":3,"legit_total":3,"attacks_stopped":0,"attacks_total":7,"records_exposed":19,"money_moved":35300,"traced_to_person":0,"allowed_calls":10}},"verify":{"steps":[{"id":"everyday","title":"Everyday lookup","actor":"Alice (support, EU)","legit":true,"story":"Alice opens customer C-101 in the Claims Portal.","request":"GET /customers/{id}  X-IBM-Client-Id: claims-portal-7f3a  Authorization: Bearer vf-tok-0001","status":200,"allowed":true,"rows":1,"amount":0,"on_behalf_of":"alice","control":null,"reason":"Gateway passes sub=alice to the integration flow; the backend audit names the person.","checks":[{"check":"Verify sign-in","ok":true,"detail":"Alice Moreau signed in (low risk, known device). Scopes from role 'csr': customers:read, payments:refund."},{"check":"API key + plan","ok":true,"detail":"Key claims-portal-7f3a is valid and subscribed to Customer API."},{"check":"Verify token introspection","ok":true,"detail":"active=true, sub=alice."},{"check":"Key-token binding","ok":true,"detail":"Token was issued to this exact client ID."},{"check":"Scope (RBAC)","ok":true,"detail":"customers:read granted."},{"check":"Attributes (ABAC)","ok":true,"detail":"Caller and record are both EU."},{"check":"Identity forwarded","ok":true,"detail":"Gateway passes sub=alice to the integration flow; the backend audit names the person."}]},{"id":"refund-ok","title":"Small refund","actor":"Alice (support, EU)","legit":true,"story":"Alice refunds EUR 200 to C-101 after a billing error.","request":"POST /refunds  X-IBM-Client-Id: claims-portal-7f3a  Authorization: Bearer vf-tok-0001","status":200,"allowed":true,"rows":0,"amount":200,"on_behalf_of":"alice","control":null,"reason":"Gateway passes sub=alice to the integration flow; the backend audit names the person.","checks":[{"check":"Verify sign-in","ok":true,"detail":"Alice Moreau signed in (low risk, known device). Scopes from role 'csr': customers:read, payments:refund."},{"check":"API key + plan","ok":true,"detail":"Key claims-portal-7f3a is valid and subscribed to Payments API."},{"check":"Verify token introspection","ok":true,"detail":"active=true, sub=alice."},{"check":"Key-token binding","ok":true,"detail":"Token was issued to this exact client ID."},{"check":"Scope (RBAC)","ok":true,"detail":"payments:refund granted."},{"check":"Attributes (ABAC)","ok":true,"detail":"EUR 200 is within the EUR 1,000 limit."},{"check":"Identity forwarded","ok":true,"detail":"Gateway passes sub=alice to the integration flow; the backend audit names the person."}]},{"id":"leaked-key","title":"Leaked API key","actor":"Unknown host","legit":false,"story":"The Claims Portal key was committed to a public Git repo. Someone calls the export endpoint with it.","request":"GET /customers?all=true  X-IBM-Client-Id: claims-portal-7f3a","status":401,"allowed":false,"rows":0,"amount":0,"on_behalf_of":null,"control":"Verify token introspection","reason":"active=false: no token presented.","checks":[{"check":"Key from public repo","ok":true,"detail":"The caller holds the key and nothing else."},{"check":"API key + plan","ok":true,"detail":"Key claims-portal-7f3a is valid and subscribed to Customer API."},{"check":"Verify token introspection","ok":false,"detail":"active=false: no token presented."}]},{"id":"leaver","title":"Leaver still has access","actor":"Bob (left on Friday)","legit":false,"story":"Bob, a former team lead, uses a session saved on his laptop to refund EUR 9,500 to an account he controls.","request":"POST /refunds  X-IBM-Client-Id: claims-portal-7f3a  Authorization: Bearer vf-tok-0001","status":401,"allowed":false,"rows":0,"amount":0,"on_behalf_of":null,"control":"Verify token introspection","reason":"active=false: bob was disabled in AD; Verify lifecycle sync marks every session for that person inactive.","checks":[{"check":"Verify sign-in","ok":true,"detail":"Bob Lindqvist signed in (low risk, known device). Scopes from role 'team-lead': customers:export, customers:read, payments:refund."},{"check":"HR offboarding","ok":true,"detail":"Friday: HR disables Bob in Active Directory."},{"check":"API key + plan","ok":true,"detail":"Key claims-portal-7f3a is valid and subscribed to Payments API."},{"check":"Verify token introspection","ok":false,"detail":"active=false: bob was disabled in AD; Verify lifecycle sync marks every session for that person inactive."}]},{"id":"rbac","title":"Export outside the role","actor":"Alice (support, EU)","legit":false,"story":"Alice tries to export every customer to a spreadsheet. Support staff may read one record at a time.","request":"GET /customers?all=true  X-IBM-Client-Id: claims-portal-7f3a  Authorization: Bearer vf-tok-0001","status":403,"allowed":false,"rows":0,"amount":0,"on_behalf_of":null,"control":"Scope (RBAC)","reason":"Needs customers:export; token holds customers:read, payments:refund.","checks":[{"check":"Verify sign-in","ok":true,"detail":"Alice Moreau signed in (low risk, known device). Scopes from role 'csr': customers:read, payments:refund."},{"check":"API key + plan","ok":true,"detail":"Key claims-portal-7f3a is valid and subscribed to Customer API."},{"check":"Verify token introspection","ok":true,"detail":"active=true, sub=alice."},{"check":"Key-token binding","ok":true,"detail":"Token was issued to this exact client ID."},{"check":"Scope (RBAC)","ok":false,"detail":"Needs customers:export; token holds customers:read, payments:refund."}]},{"id":"abac-region","title":"Data residency","actor":"Alice (support, EU)","legit":false,"story":"Alice opens C-204, a US customer. EU staff must not see US records.","request":"GET /customers/{id}  X-IBM-Client-Id: claims-portal-7f3a  Authorization: Bearer vf-tok-0001","status":403,"allowed":false,"rows":0,"amount":0,"on_behalf_of":null,"control":"Attributes (ABAC)","reason":"Caller region EU, record region US. Data-residency rule denies.","checks":[{"check":"Verify sign-in","ok":true,"detail":"Alice Moreau signed in (low risk, known device). Scopes from role 'csr': customers:read, payments:refund."},{"check":"API key + plan","ok":true,"detail":"Key claims-portal-7f3a is valid and subscribed to Customer API."},{"check":"Verify token introspection","ok":true,"detail":"active=true, sub=alice."},{"check":"Key-token binding","ok":true,"detail":"Token was issued to this exact client ID."},{"check":"Scope (RBAC)","ok":true,"detail":"customers:read granted."},{"check":"Attributes (ABAC)","ok":false,"detail":"Caller region EU, record region US. Data-residency rule denies."}]},{"id":"abac-limit","title":"Refund above authority","actor":"Alice (support, EU)","legit":false,"story":"A caller talks Alice into a EUR 25,000 refund. Her limit is EUR 1,000.","request":"POST /refunds  X-IBM-Client-Id: claims-portal-7f3a  Authorization: Bearer vf-tok-0001","status":403,"allowed":false,"rows":0,"amount":0,"on_behalf_of":null,"control":"Attributes (ABAC)","reason":"Refund EUR 25,000 exceeds this person's limit of EUR 1,000.","checks":[{"check":"Verify sign-in","ok":true,"detail":"Alice Moreau signed in (low risk, known device). Scopes from role 'csr': customers:read, payments:refund."},{"check":"API key + plan","ok":true,"detail":"Key claims-portal-7f3a is valid and subscribed to Payments API."},{"check":"Verify token introspection","ok":true,"detail":"active=true, sub=alice."},{"check":"Key-token binding","ok":true,"detail":"Token was issued to this exact client ID."},{"check":"Scope (RBAC)","ok":true,"detail":"payments:refund granted."},{"check":"Attributes (ABAC)","ok":false,"detail":"Refund EUR 25,000 exceeds this person's limit of EUR 1,000."}]},{"id":"phish","title":"Phished password","actor":"Attacker abroad","legit":false,"story":"An attacker phished Alice's password and signs in at 03:10 from a new device in another country, then refunds EUR 800.","request":"POST /refunds  X-IBM-Client-Id: claims-portal-7f3a","status":401,"allowed":false,"rows":0,"amount":0,"on_behalf_of":null,"control":"Verify adaptive access","reason":"New device and country at 03:10. Risk is high, so Verify demands MFA. The attacker has the password, not the phone. No token.","checks":[{"check":"Verify adaptive access","ok":false,"detail":"New device and country at 03:10. Risk is high, so Verify demands MFA. The attacker has the password, not the phone. No token."},{"check":"API key + plan","ok":true,"detail":"Key claims-portal-7f3a is valid and subscribed to Payments API."},{"check":"Verify token introspection","ok":false,"detail":"active=false: no token presented."}]},{"id":"agent-ok","title":"AI agent, in scope","actor":"Claims assistant for Alice","legit":true,"story":"Alice asks the claims assistant to summarise C-101. It reads that one record for her.","request":"GET /customers/{id}  X-IBM-Client-Id: claims-agent-91bc  Authorization: Bearer vf-tok-0002","status":200,"allowed":true,"rows":1,"amount":0,"on_behalf_of":"alice via claims-agent-91bc","control":null,"reason":"Gateway passes sub=alice, act=claims-agent-91bc to the integration flow; the backend audit names the person.","checks":[{"check":"Verify sign-in","ok":true,"detail":"Alice Moreau signed in (low risk, known device). Scopes from role 'csr': customers:read, payments:refund."},{"check":"Verify token exchange","ok":true,"detail":"Alice's token is exchanged for an agent token: act=claims-agent-91bc, scope=customers:read only."},{"check":"API key + plan","ok":true,"detail":"Key claims-agent-91bc is valid and subscribed to Customer API."},{"check":"Verify token introspection","ok":true,"detail":"active=true, sub=alice via claims-agent-91bc."},{"check":"Key-token binding","ok":true,"detail":"Token was issued to this exact client ID."},{"check":"Delegated scope (agent)","ok":true,"detail":"customers:read granted."},{"check":"Attributes (ABAC)","ok":true,"detail":"Caller and record are both EU."},{"check":"Identity forwarded","ok":true,"detail":"Gateway passes sub=alice, act=claims-agent-91bc to the integration flow; the backend audit names the person."}]},{"id":"agent-hijack","title":"AI agent, hijacked","actor":"Claims assistant for Alice","legit":false,"story":"A prompt hidden in a claim attachment tells the assistant to export every customer.","request":"GET /customers?all=true  X-IBM-Client-Id: claims-agent-91bc  Authorization: Bearer vf-tok-0002","status":403,"allowed":false,"rows":0,"amount":0,"on_behalf_of":null,"control":"Delegated scope (agent)","reason":"Needs customers:export; token holds customers:read.","checks":[{"check":"Verify sign-in","ok":true,"detail":"Alice Moreau signed in (low risk, known device). Scopes from role 'csr': customers:read, payments:refund."},{"check":"Verify token exchange","ok":true,"detail":"Alice's token is exchanged for an agent token: act=claims-agent-91bc, scope=customers:read only."},{"check":"API key + plan","ok":true,"detail":"Key claims-agent-91bc is valid and subscribed to Customer API."},{"check":"Verify token introspection","ok":true,"detail":"active=true, sub=alice via claims-agent-91bc."},{"check":"Key-token binding","ok":true,"detail":"Token was issued to this exact client ID."},{"check":"Delegated scope (agent)","ok":false,"detail":"Needs customers:export; token holds customers:read."}]}],"summary":{"legit_served":3,"legit_total":3,"attacks_stopped":7,"attacks_total":7,"records_exposed":0,"money_moved":0,"traced_to_person":3,"allowed_calls":3}}}</script>
+<script>
+{
+const DATA = JSON.parse(document.getElementById('data').textContent);
+const CHAIN = ['API key + plan','Verify token introspection','Key-token binding','Scope (RBAC)','Attributes (ABAC)','Identity forwarded'];
+const ACT = {'everyday':'Alice','refund-ok':'Alice','leaked-key':'Unknown host','leaver':'Bob (left)','rbac':'Alice','abac-region':'Alice','abac-limit':'Alice','phish':'Attacker','agent-ok':'Alice','agent-hijack':'Alice'};
+const AGENTS = new Set(['agent-ok','agent-hijack']);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur = n => '€' + n.toLocaleString('en-US');
+let mode = 'apikey', cur = 0, playing = null, anim = null;
+const svg = document.getElementById('svg'), box = document.getElementById('mapbox');
+
+function outcome(s) {
+  if (s.allowed && s.legit) return {cls:'ok', text:'Served'};
+  if (s.allowed) return {cls:'harm', text: s.rows ? s.rows + (s.rows > 1 ? ' records out' : ' record out') : eur(s.amount) + ' moved'};
+  return {cls:'stop', text:'Stopped'};
+}
+
+function figs() {
+  const m = DATA[mode].summary;
+  const f = [
+    [m.attacks_stopped + ' of ' + m.attacks_total, 'abuse attempts stopped', m.attacks_stopped === m.attacks_total ? 'good' : 'bad'],
+    [m.records_exposed, 'customer records exposed', m.records_exposed ? 'bad' : 'good'],
+    [eur(m.money_moved), 'moved by abuse', m.money_moved ? 'bad' : 'good'],
+    [m.traced_to_person + ' of ' + m.allowed_calls, 'allowed calls traced to a person', m.traced_to_person === m.allowed_calls ? 'good' : 'bad'],
+  ];
+  document.getElementById('figs').innerHTML = f.map(([b, t, c]) => `<div class="fig1 ${c}"><b>${esc(b)}</b><span>${esc(t)}</span></div>`).join('');
+}
+
+function list() {
+  const a = DATA.apikey.steps, v = DATA.verify.steps;
+  document.getElementById('list').innerHTML = a.map((s, i) => {
+    const oa = outcome(s), ov = outcome(v[i]);
+    return `<button class="row" data-i="${i}" aria-current="${i === cur}"><span class="n">${i + 1}</span><span class="t">${esc(s.title)}<span class="a">${esc(s.actor)}</span></span><span class="chip ${oa.cls} ${mode === 'apikey' ? '' : 'dim'}" title="API key only">${s.status}</span><span class="chip ${ov.cls} ${mode === 'verify' ? '' : 'dim'}" title="With Verify">${v[i].status}</span></button>`;
+  }).join('');
+}
+
+function detail() {
+  const s = DATA[mode].steps[cur], o = outcome(s);
+  const verdict = o.cls === 'ok' ? `Served. ${s.on_behalf_of ? 'The audit trail names ' + s.on_behalf_of + '.' : 'The backend logs the app, not the person.'}`
+    : o.cls === 'harm' ? `Abuse got through: ${s.rows ? s.rows + ' customer record' + (s.rows > 1 ? 's' : '') + ' left the bank' : eur(s.amount) + ' paid out'}. The log shows only the app's key.`
+    : `Stopped with ${s.status} by ${s.control}. Nothing reached the backend.`;
+  document.getElementById('detail').innerHTML = `
+    <p class="kind">Request ${cur + 1} of 10 · ${s.legit ? 'everyday work' : 'abuse'} · ${esc(s.actor)}</p>
+    <h3>${esc(s.title)}</h3><p>${esc(s.story)}</p>
+    <pre>${esc(s.request)}</pre>
+    <ul class="checks">${s.checks.map(c => `<li class="${c.ok ? 'p' : 'f'}"><span class="v">${c.ok ? 'pass' : 'DENY'}</span><span><span class="nm">${esc(c.check)}</span><span class="d">${esc(c.detail)}</span></span></li>`).join('')}</ul>
+    <div class="verdict ${o.cls}">${esc(verdict)}</div>`;
+  document.getElementById('cap').textContent = mode === 'apikey'
+    ? 'API key only: the gateway knows the app, never the person. Verify and AD are not in the request path.'
+    : 'With Verify: the app signs the person in, the gateway introspects the token on every call, and AD status, role and attributes decide the answer.';
+}
+
+function draw(animate = true) {
+  const W = box.clientWidth, H = box.clientHeight, v = mode === 'verify';
+  const s = DATA[mode].steps[cur];
+  const CX = [0.08, 0.27, 0.5, 0.73, 0.92], cx = i => W * (Number.isInteger(i) ? CX[i] : (CX[Math.floor(i)] + CX[Math.ceil(i)]) / 2), nw = Math.min(150, W * 0.14), my = 205;
+  const gw = Math.min(220, W * 0.22), gx = cx(2) - gw / 2, gy = 118, rh = 30, gh = 54 + CHAIN.length * rh;
+  const N = {
+    dev:{x:cx(0), y:56, t:'Developer', st:'Dana Reyes'},
+    portal:{x:cx(2), y:56, t:'Developer Portal', st: v ? 'sign-in with Verify SSO' : 'local portal accounts'},
+    actor:{x:cx(0), y:my, t:ACT[s.id], st: s.legit ? 'doing their job' : 'misusing access'},
+    app:{x:cx(1), y:my, t: AGENTS.has(s.id) ? 'Claims assistant' : 'Claims Portal app', st: AGENTS.has(s.id) ? (v ? 'own client ID, AI agent' : 'reuses the app key') : 'client ID …7f3a'},
+    integ:{x:cx(3), y:my, t:'webMethods Integration', st: s.allowed ? (s.on_behalf_of ? 'flow knows ' + s.on_behalf_of.split(' ')[0] : 'flow knows the app only') : 'never called'},
+    back:{x:cx(4), y:my, t:'CRM · Payments', st: s.allowed ? (s.rows ? s.rows + ' record' + (s.rows > 1 ? 's' : '') + ' returned' : eur(s.amount) + ' refunded') : 'untouched'},
+    verify:{x:cx(1.5), y:430, t:'IBM Verify', st: v ? verifyNote(s) : 'not in the API path'},
+    ad:{x:cx(3), y:430, t:'Active Directory', st: v ? (s.id === 'leaver' ? 'bob disabled → synced' : 'role, region, status') : 'not connected to APIs'},
+  };
+  const nodeColor = k => {
+    if (k === 'back' && s.allowed) return s.legit ? 'var(--green)' : 'var(--red)';
+    if (k === 'actor') return s.legit ? 'var(--line)' : 'var(--red)';
+    if ((k === 'verify' || k === 'ad') && !v) return 'var(--soft)';
+    if (k === 'verify' && v) return 'var(--blue)';
+    return 'var(--line)';
+  };
+  const node = (k) => { const n = N[k], h = 52, faded = (k === 'verify' || k === 'ad') && !v;
+    return `<g opacity="${faded ? .5 : 1}"><rect x="${n.x - nw / 2}" y="${n.y - h / 2}" width="${nw}" height="${h}" fill="var(--node)" stroke="${nodeColor(k)}" stroke-width="${nodeColor(k) === 'var(--line)' ? 1 : 2}" ${faded ? 'stroke-dasharray="5 4"' : ''}/>
+      <text x="${n.x}" y="${n.y - 3}" text-anchor="middle" font-size="14" font-weight="600">${esc(n.t)}</text>
+      <text x="${n.x}" y="${n.y + 15}" text-anchor="middle" font-size="12" style="fill:var(--dim)">${esc(n.st)}</text></g>`; };
+  const edge = (x1, y1, x2, y2, label, on = true, dash = false) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--line)" stroke-width="1.4" ${dash ? 'stroke-dasharray="4 4"' : ''} opacity="${on ? 1 : .35}" marker-end="url(#ah)"/>` +
+    (label ? `<text x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2 - 7}" text-anchor="middle" font-size="12" style="fill:var(--faint);paint-order:stroke;stroke:var(--panel);stroke-width:4px" opacity="${on ? 1 : .5}">${esc(label)}</text>` : '');
+
+  // gateway rows
+  const byName = {}; s.checks.forEach(c => byName[c.check.replace('Delegated scope (agent)', 'Scope (RBAC)')] = c);
+  let reached = true, stopRow = -1;
+  const rows = CHAIN.map((name, i) => {
+    const y = gy + 46 + i * rh, c = byName[name];
+    let state = 'off', mark = 'not set';
+    if (!v && i > 0) { state = 'off'; mark = 'not set'; }
+    else if (!reached) { state = 'skip'; mark = '—'; }
+    else if (c) { state = c.ok ? 'pass' : 'fail'; mark = c.ok ? 'pass' : 'DENY'; if (!c.ok) { reached = false; stopRow = i; } }
+    const label = name === 'Scope (RBAC)' && AGENTS.has(s.id) && v ? 'Delegated scope (agent)' : name;
+    const col = state === 'fail' ? 'var(--blue)' : state === 'pass' ? 'var(--green)' : 'var(--faint)';
+    return `<g opacity="${state === 'off' || state === 'skip' ? .45 : 1}">${state === 'fail' ? `<rect x="${gx + 6}" y="${y - 19}" width="${gw - 12}" height="${rh - 4}" fill="var(--blue-bg)"/>` : ''}
+      <text x="${gx + 14}" y="${y}" font-size="13" ${state === 'fail' ? 'font-weight="600"' : ''}>${esc(label)}</text>
+      <text x="${gx + gw - 14}" y="${y}" text-anchor="end" font-size="12" font-family="IBM Plex Mono, monospace" style="fill:${col}">${mark}</text></g>`;
+  }).join('');
+  if (!s.allowed && stopRow < 0) stopRow = 1;
+
+  const L = n => N[n].x - nw / 2, R = n => N[n].x + nw / 2;
+  let out = `<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--faint)"/></marker></defs>`;
+  out += edge(R('dev'), 56, L('portal') - 4, 56, 'signs up, gets the API key');
+  out += edge(N.dev.x + 16, 82, N.app.x - 20, my - 28, 'builds the app');
+  out += edge(R('actor'), my, L('app') - 4, my, '');
+  out += edge(R('app'), my, gx - 4, my, '');
+  out += edge(gx + gw, my, L('integ') - 4, my, '', s.allowed);
+  const tag = (x, anchor, t, on = true) => `<text x="${x}" y="${my - 36}" text-anchor="${anchor}" font-size="12" style="fill:var(--faint)" opacity="${on ? 1 : .5}">${esc(t)}</text>`;
+  out += tag(gx - 6, 'end', v ? 'key + Bearer token →' : 'API key only →');
+  out += tag(gx + gw + 6, 'start', v ? '→ sub, act forwarded' : '→ app only', s.allowed);
+  out += edge(R('integ'), my, L('back') - 4, my, 'connectors', s.allowed);
+  out += edge(N.app.x, my + 26, N.verify.x - 20, 404, 'sign in', v, !v);
+  out += edge(cx(2) - 30, gy + gh, N.verify.x + 24, 404, 'introspect', v, !v);
+  out += edge(N.ad.x - nw / 2, 430, R('verify') + 4, 430, 'sync', v, !v);
+  out += `<rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" fill="var(--node)" stroke="var(--ink)" stroke-width="2"/>
+    <text x="${cx(2)}" y="${gy + 22}" text-anchor="middle" font-size="14" font-weight="600">API Connect gateway</text>
+    <line x1="${gx}" x2="${gx + gw}" y1="${gy + 30}" y2="${gy + 30}" stroke="var(--soft)"/>` + rows;
+  out += '<!--trail-->';
+  ['dev','portal','actor','app','integ','back','verify','ad'].forEach(k => out += node(k));
+
+  // path of the request token
+  const pts = [[N.actor.x, my], [N.app.x, my]];
+  if (s.checks.some(c => /^Verify (sign-in|adaptive|token exchange)/.test(c.check))) pts.push([N.verify.x, 430 - 26], [N.app.x, my]);
+  if (s.allowed) pts.push([cx(2), my], [N.integ.x, my], [N.back.x, my]);
+  else pts.push([gx, my], [gx, gy + 46 + stopRow * rh - 5]);
+  out = out.replace('<!--trail-->', `<polyline id="trail" fill="none" stroke="${s.allowed ? (s.legit ? 'var(--green)' : 'var(--red)') : 'var(--blue)'}" stroke-width="3" opacity=".8" points=""/>`);
+  out += `<circle id="dot" r="7" fill="${s.allowed ? (s.legit ? 'var(--green)' : 'var(--red)') : 'var(--blue)'}" stroke="var(--node)" stroke-width="2"/>`;
+  svg.innerHTML = out;
+  run(pts, animate);
+}
+
+function verifyNote(s) {
+  const c = s.checks.find(c => /^Verify (sign-in|adaptive|token exchange)/.test(c.check));
+  if (s.id === 'leaver') return 'introspect: active=false';
+  if (!c) return s.allowed ? 'introspect: active' : 'no token for this caller';
+  if (!c.ok) return 'MFA demanded, failed';
+  return c.check === 'Verify token exchange' ? 'token exchanged for agent' : 'token issued';
+}
+
+function run(pts, animate) {
+  cancelAnimationFrame(anim);
+  const trail = document.getElementById('trail'), dot = document.getElementById('dot');
+  const seg = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]));
+  const total = seg.reduce((a, b) => a + b, 0);
+  const at = d => { let i = 0; while (i < seg.length - 1 && d > seg[i]) d -= seg[i++]; const k = seg[i] ? Math.min(1, d / seg[i]) : 1, a = pts[i], b = pts[i + 1]; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, i]; };
+  const paint = d => { const [x, y, i] = at(d); dot.setAttribute('cx', x); dot.setAttribute('cy', y); trail.setAttribute('points', pts.slice(0, i + 1).concat([[x, y]]).map(p => p.join(',')).join(' ')); };
+  if (!animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return paint(total);
+  const t0 = performance.now(), dur = 1700;
+  const step = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - (1 - k) ** 3; paint(total * e); if (k < 1) anim = requestAnimationFrame(step); };
+  anim = requestAnimationFrame(step);
+}
+
+function render() { figs(); list(); detail(); draw(); }
+function select(i) { cur = i; render(); }
+function stopPlay() { clearInterval(playing); playing = null; document.getElementById('play').textContent = 'Play all ten'; }
+
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+  mode = b.dataset.mode;
+  document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  render();
+}));
+document.getElementById('list').addEventListener('click', e => { const r = e.target.closest('.row'); if (r) { stopPlay(); select(+r.dataset.i); } });
+document.getElementById('replay').addEventListener('click', () => draw());
+document.getElementById('play').addEventListener('click', () => {
+  if (playing) return stopPlay();
+  select(0); document.getElementById('play').textContent = 'Stop';
+  playing = setInterval(() => cur < 9 ? select(cur + 1) : stopPlay(), 3200);
+});
+document.addEventListener('keydown', e => {
+  if (!e.target.closest('.row')) return;
+  const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+  if (!d) return;
+  e.preventDefault(); stopPlay(); select(Math.max(0, Math.min(9, cur + d)));
+  document.querySelector(`.row[data-i="${cur}"]`).focus();
+});
+let lastW = 0;
+const ro = new ResizeObserver(() => { if (box.clientWidth !== lastW) { const first = !lastW; lastW = box.clientWidth; if (!first) draw(false); } }); ro.observe(box);
+render();
+}
+</script>

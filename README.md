@@ -34,6 +34,24 @@ For the dashboard, open `demo/dashboard.html` in a browser. Choose **Controls of
 **Controls on**, then click **Run attack**. To explain what happens behind each step,
 open `demo/attack_map.html` and step through it or click **Play chain**.
 
+## Second demo: IBM Verify + IBM API Connect
+
+`docs/APIC_VERIFY_DEMO.md` turns the API-management whiteboard into a demo. A developer portal
+issues API keys, apps call APIs through the API Connect gateway, webMethods connects them to backends,
+and IBM Verify (synced from AD) acts as the identity provider. Ten requests run twice. With API keys only,
+all 7 abuse attempts succeed: 19 records are exposed and €35,300 moves. With Verify, all 7 are stopped
+and every legitimate call still goes through.
+
+| Path | What it is |
+|------|------------|
+| `docs/APIC_VERIFY_DEMO.md` | Whiteboard read-out, the ten scenes, value by audience, competitive positioning, live-lab build steps, workshop plan |
+| `apic_demo/architecture.html` | Interactive architecture: toggle API key only vs. + Verify and watch each request pass or stop at a specific gateway check |
+| `apic_demo/` (Python) | Mock AD, Verify, gateway, integration and backends |
+
+```bash
+python3 -m apic_demo.run
+```
+
 ## The story in one line
 
 Three agents run the same attack twice. With controls **off**, 5 customer records are
