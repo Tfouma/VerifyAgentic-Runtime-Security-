@@ -1,14 +1,17 @@
 """Step 1 of the video build: narration audio, timeline and subtitles.
 
-Generates one WAV per narration line with the Piper text-to-speech engine
-(local, nothing leaves the machine), measures each line, and writes:
+Generates one WAV per narration line with a local text-to-speech engine
+(nothing leaves the machine), measures each line, and writes:
   out/narration.wav   the full voiceover with pauses
   out/timeline.json   scene and line start times + the simulation results
   out/captions.srt    subtitles for players that support them
 
-Usage (from the repo root):
-  PIPER=/path/to/piper PIPER_MODEL=/path/to/voice.onnx python3 -m video.build_audio
-Without PIPER set, lines are timed at 2.6 words per second and no audio is made,
+Usage (from the repo root), pick one engine:
+  Kokoro (natural voice, default for the published video):
+    KOKORO_PY=/venv/bin/python KOKORO_DIR=/models KOKORO_VOICE=af_heart python3 -m video.build_audio
+  Piper (lighter, more synthetic):
+    PIPER=/path/to/piper PIPER_MODEL=/path/to/voice.onnx python3 -m video.build_audio
+With neither set, lines are timed at 2.6 words per second and no audio is made,
 so you can record your own voiceover against the captions.
 """
 
@@ -26,13 +29,27 @@ from apic_demo.scenario import both
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "out"
 GAP, SCENE_PAD, LEAD_IN, TAIL = 0.35, 1.1, 0.8, 2.5
-RATE = 22050
 
 
-def _speak(text: str, path: Path) -> float:
-    subprocess.run([os.environ["PIPER"], "-m", os.environ["PIPER_MODEL"], "-f", str(path),
-                    "--length-scale", "1.02", "--sentence-silence", "0.15"],
-                   input=text.encode(), check=True, capture_output=True)
+def _synthesise(jobs: list[tuple[str, Path]]) -> str:
+    """Write every line to its WAV in one go. Returns the engine name."""
+    if os.environ.get("KOKORO_PY"):
+        spec = OUT / "tts_jobs.json"
+        spec.write_text(json.dumps({
+            "model_dir": os.environ["KOKORO_DIR"], "voice": os.environ.get("KOKORO_VOICE", "af_heart"),
+            "speed": float(os.environ.get("KOKORO_SPEED", "1.0")),
+            "lines": [{"text": t, "path": str(p)} for t, p in jobs]}))
+        subprocess.run([os.environ["KOKORO_PY"], str(HERE / "tts_kokoro.py"), str(spec)], check=True)
+        spec.unlink()
+        return "kokoro"
+    for text, path in jobs:
+        subprocess.run([os.environ["PIPER"], "-m", os.environ["PIPER_MODEL"], "-f", str(path),
+                        "--length-scale", "1.02", "--sentence-silence", "0.15"],
+                       input=text.encode(), check=True, capture_output=True)
+    return "piper"
+
+
+def _duration(path: Path) -> float:
     with wave.open(str(path)) as w:
         return w.getnframes() / w.getframerate()
 
@@ -45,15 +62,21 @@ def _srt_time(t: float) -> str:
 def main() -> None:
     OUT.mkdir(exist_ok=True)
     scenes = json.loads((HERE / "narration.json").read_text())
-    tts = bool(os.environ.get("PIPER"))
+    tts = bool(os.environ.get("PIPER") or os.environ.get("KOKORO_PY"))
+    wavs = {}
+    if tts:
+        jobs = [(ln.get("say", ln["text"]), OUT / f"line_{si:02}_{li:02}.wav")
+                for si, sc in enumerate(scenes) for li, ln in enumerate(sc["lines"])]
+        print("TTS engine:", _synthesise(jobs))
+        wavs = {p.name: p for _, p in jobs}
     t, clips, timeline = LEAD_IN, [], []
     for si, sc in enumerate(scenes):
         start, lines = t - (LEAD_IN if si == 0 else SCENE_PAD / 2), []
         for li, ln in enumerate(sc["lines"]):
             say = ln.get("say", ln["text"])
             if tts:
-                wav = OUT / f"line_{si:02}_{li:02}.wav"
-                dur = _speak(say, wav)
+                wav = wavs[f"line_{si:02}_{li:02}.wav"]
+                dur = _duration(wav)
                 clips.append((t, wav))
             else:
                 dur = len(say.split()) / 2.6
@@ -78,6 +101,8 @@ def main() -> None:
         for i, c in enumerate(cues, 1)))
 
     if tts:
+        with wave.open(str(clips[0][1])) as w:
+            RATE = w.getframerate()
         n = int(total * RATE)
         pcm = bytearray(n * 2)
         for start, wav in clips:

@@ -1,140 +1,140 @@
 1
-00:00:00,800 --> 00:00:03,250
+00:00:00,800 --> 00:00:03,253
 Every API call, tied to a person.
 
 2
-00:00:03,600 --> 00:00:08,023
+00:00:03,603 --> 00:00:07,955
 This is IBM API Connect, integrated with IBM Verify.
 
 3
-00:00:09,473 --> 00:00:12,654
+00:00:09,405 --> 00:00:12,541
 Most API programs start with API keys.
 
 4
-00:00:13,004 --> 00:00:17,010
+00:00:12,891 --> 00:00:16,646
 A developer signs up on the portal, gets a key, and builds an app.
 
 5
-00:00:17,360 --> 00:00:21,040
+00:00:16,996 --> 00:00:20,857
 But a key identifies an application, never the person using it.
 
 6
-00:00:21,390 --> 00:00:24,095
+00:00:21,207 --> 00:00:23,639
 Anyone who copies it gets the same access.
 
 7
-00:00:24,445 --> 00:00:27,139
+00:00:23,989 --> 00:00:26,357
 And it keeps working after that person leaves.
 
 8
-00:00:28,589 --> 00:00:34,242
+00:00:27,807 --> 00:00:33,482
 Meet a fictional Canadian insurer. Ten requests reach the same API Connect gateway.
 
 9
-00:00:34,592 --> 00:00:43,171
+00:00:33,832 --> 00:00:42,408
 Three are everyday work. Seven are abuse: a leaked key, a former employee, an insider, a phished password, and a hijacked AI agent.
 
 10
-00:00:43,521 --> 00:00:46,586
+00:00:42,758 --> 00:00:45,894
 With API keys only, every one of them gets through.
 
 11
-00:00:46,936 --> 00:00:49,060
+00:00:46,244 --> 00:00:48,399
 19 customer records exposed.
 
 12
-00:00:49,410 --> 00:00:53,021
+00:00:48,749 --> 00:00:52,397
 $35,300 CAD paid out.
 
 13
-00:00:53,371 --> 00:00:55,890
+00:00:52,747 --> 00:00:55,072
 And not one call can be traced to a person.
 
 14
-00:00:57,340 --> 00:00:59,581
+00:00:56,522 --> 00:00:58,463
 Now connect IBM Verify.
 
 15
-00:00:59,931 --> 00:01:08,859
+00:00:58,813 --> 00:01:07,645
 Verify signs people in, with adaptive multi-factor authentication, and reads role, region and employment status from Active Directory.
 
 16
-00:01:09,209 --> 00:01:14,875
+00:01:07,995 --> 00:01:13,883
 On every call, the gateway checks the Verify token: is it active, and was it issued to this app?
 
 17
-00:01:15,225 --> 00:01:20,158
+00:01:14,233 --> 00:01:19,311
 Does the role allow the operation? Do the attributes allow this record, and this amount?
 
 18
-00:01:21,608 --> 00:01:22,955
+00:01:20,761 --> 00:01:22,041
 Same ten requests.
 
 19
-00:01:23,305 --> 00:01:25,987
+00:01:22,391 --> 00:01:24,759
 The leaked key, on its own, is refused.
 
 20
-00:01:26,337 --> 00:01:30,505
+00:01:25,109 --> 00:01:29,845
 The leaver's session dies the moment HR disables him in Active Directory.
 
 21
-00:01:30,855 --> 00:01:33,630
+00:01:30,195 --> 00:01:32,925
 The bulk export is outside the employee's role.
 
 22
-00:01:33,980 --> 00:01:37,718
+00:01:33,275 --> 00:01:37,350
 The cross-border record and the oversized refund fail on attributes.
 
 23
-00:01:38,068 --> 00:01:40,425
+00:01:37,700 --> 00:01:40,132
 The phisher never gets past multi-factor.
 
 24
-00:01:40,775 --> 00:01:45,407
+00:01:40,482 --> 00:01:45,581
 And the hijacked AI agent holds only the narrow access its user delegated.
 
 25
-00:01:45,757 --> 00:01:49,505
+00:01:45,931 --> 00:01:49,600
 Seven of seven stopped. Zero records. Zero dollars.
 
 26
-00:01:49,855 --> 00:01:53,837
+00:01:49,950 --> 00:01:54,067
 The three legitimate requests still go through, each one logged with a name.
 
 27
-00:01:55,287 --> 00:01:57,470
+00:01:55,517 --> 00:01:57,629
 That is the value of the integration.
 
 28
-00:01:57,820 --> 00:01:59,794
+00:01:57,979 --> 00:02:00,027
 A stolen key is no longer enough.
 
 29
-00:02:00,144 --> 00:02:02,443
+00:02:00,377 --> 00:02:02,361
 Offboarding reaches every API.
 
 30
-00:02:02,793 --> 00:02:06,856
+00:02:02,711 --> 00:02:06,722
 Role and attribute rules live in one place, not in every backend.
 
 31
-00:02:07,206 --> 00:02:08,948
+00:02:07,072 --> 00:02:08,757
 Risky sign-ins are challenged.
 
 32
-00:02:09,298 --> 00:02:12,815
+00:02:09,107 --> 00:02:12,435
 AI agents act with delegated, auditable authority.
 
 33
-00:02:13,165 --> 00:02:17,136
+00:02:12,785 --> 00:02:16,348
 And your portal, plans and developer workflow stay as they are.
 
 34
-00:02:18,586 --> 00:02:24,170
+00:02:17,798 --> 00:02:23,174
 Start small: a proof of value on your top three APIs, with your own Active Directory.
 
 35
-00:02:24,520 --> 00:02:28,583
+00:02:23,524 --> 00:02:26,959
 The key says which app. Verify says who, and whether they may.
 
