@@ -34,7 +34,7 @@ const FPS = 25;
 
   const wav = path.join(OUT, 'narration.wav');
   const args = ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-'];
-  if (fs.existsSync(wav)) args.push('-i', wav, '-c:a', 'aac', '-b:a', '160k');
+  if (fs.existsSync(wav)) args.push('-i', wav, '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '48000', '-c:a', 'aac', '-b:a', '160k');
   args.push('-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
             '-shortest', path.join(OUT, 'apic-verify-demo.mp4'));
   const ff = spawn('ffmpeg', args, { stdio: ['pipe', 'inherit', 'inherit'] });
