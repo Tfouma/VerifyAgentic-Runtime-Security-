@@ -34,7 +34,17 @@ const FPS = 25;
 
   const wav = path.join(OUT, 'narration.wav');
   const args = ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-'];
-  if (fs.existsSync(wav)) args.push('-i', wav, '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '48000', '-c:a', 'aac', '-b:a', '160k');
+  const music = path.join(OUT, 'music.wav');
+  const noMusic = process.argv.includes('--no-music');
+  if (fs.existsSync(wav) && fs.existsSync(music) && !noMusic) {
+    // Voice in the centre, the ducked music bed (video/music.py) underneath, then one loudness pass.
+    args.push('-i', wav, '-i', music, '-filter_complex',
+      '[1:a]aresample=44100,pan=stereo|c0=c0|c1=c0[v];[v][2:a]amix=inputs=2:normalize=0:duration=first,' +
+      'loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[a]',
+      '-map', '0:v', '-map', '[a]', '-c:a', 'aac', '-b:a', '192k');
+  } else if (fs.existsSync(wav)) {
+    args.push('-i', wav, '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '48000', '-c:a', 'aac', '-b:a', '160k');
+  }
   args.push('-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
             '-shortest', path.join(OUT, 'apic-verify-demo.mp4'));
   const ff = spawn('ffmpeg', args, { stdio: ['pipe', 'inherit', 'inherit'] });
