@@ -41,6 +41,7 @@ def _synthesise(jobs: list[tuple[str, Path]]) -> str:
         spec.write_text(json.dumps({
             "model_dir": os.environ["KOKORO_DIR"], "voice": os.environ.get("KOKORO_VOICE", "af_heart"),
             "speed": float(os.environ.get("KOKORO_SPEED", "1.0")),
+            "lang": os.environ.get("KOKORO_LANG", "en-us"),
             "lines": [{"text": t, "path": str(p)} for t, p in jobs]}))
         subprocess.run([os.environ["KOKORO_PY"], str(HERE / "tts_kokoro.py"), str(spec)], check=True)
         spec.unlink()

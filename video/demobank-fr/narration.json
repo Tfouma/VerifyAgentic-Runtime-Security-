@@ -1,0 +1,165 @@
+[
+ {
+  "scene": "title",
+  "lines": [
+   {
+    "text": "DemoBank : un seul plan de contrôle des identités pour ses API, ses partenaires et ses agents d'IA.",
+    "say": "DemoBank : un seul plan de contrôle des identités pour ses API, ses partenaires et ses agents d'i a."
+   },
+   {
+    "text": "Voici IBM API Connect, avec IBM Verify."
+   }
+  ]
+ },
+ {
+  "scene": "story",
+  "lines": [
+   {
+    "text": "L'application mobile, les partenaires fintech et l'assistant de paiement IA de DemoBank appellent tous ses API Paiements et Comptes.",
+    "say": "L'application mobile, les partenaires fintech et l'assistant de paiement i a de DemoBank appellent tous ses API Paiements et Comptes."
+   },
+   {
+    "text": "On joue l'histoire deux fois. Mêmes API, même passerelle, mêmes systèmes dorsaux. Seule la couche d'identité change."
+   }
+  ]
+ },
+ {
+  "scene": "without",
+  "lines": [
+   {
+    "text": "Aujourd'hui, API Connect s'appuie sur les outils d'identité déjà en place : Okta ou Entra ID, Active Directory, SailPoint et un coffre-fort."
+   },
+   {
+    "text": "Les API sont protégées. Le problème, c'est ce que personne ne voit."
+   }
+  ]
+ },
+ {
+  "scene": "withverify",
+  "lines": [
+   {
+    "text": "Ajoutons maintenant IBM Verify autour de la même passerelle."
+   },
+   {
+    "text": "Des clés d'accès et un risque adaptatif pour chaque consommateur, et des jetons de courte durée, liés à l'application qui les présente."
+   },
+   {
+    "text": "Agent Identity enregistre chaque agent d'IA, Verify Governance décide qui peut s'abonner, et Identity Protection surveille tous les fournisseurs d'identité.",
+    "say": "Agent Identity enregistre chaque agent d'i a, Verify Governance décide qui peut s'abonner, et Identity Protection surveille tous les fournisseurs d'identité."
+   }
+  ]
+ },
+ {
+  "scene": "s1",
+  "lines": [
+   {
+    "text": "Scène un : un partenaire fintech s'inscrit."
+   },
+   {
+    "text": "Sans Verify, n'importe quel administrateur d'API Manager approuve l'abonnement."
+   },
+   {
+    "text": "Avec Verify : connexion par clé d'accès, et approbation par le responsable désigné, journalisée et certifiable."
+   }
+  ]
+ },
+ {
+  "scene": "s2",
+  "lines": [
+   {
+    "text": "Scène deux : un virement de 45 000 $ CA, depuis un nouvel appareil, dans un autre pays.",
+    "say": "Scène deux : un virement de quarante-cinq mille dollars, depuis un nouvel appareil, dans un autre pays."
+   },
+   {
+    "text": "Sans Verify, un jeton valide suffit, et un jeton rejoué fonctionne aussi."
+   },
+   {
+    "text": "Avec Verify, le score de risque impose une authentification renforcée par clé d'accès, et le jeton rejoué est refusé."
+   }
+  ]
+ },
+ {
+  "scene": "s3",
+  "lines": [
+   {
+    "text": "Scène trois : l'assistant d'IA prépare un paiement pour une conseillère.",
+    "say": "Scène trois : l'assistant d'i a prépare un paiement pour une conseillère."
+   },
+   {
+    "text": "Sans Verify : une clé partagée qui ouvre tous les comptes, journalisée comme svc-payments-bot.",
+    "say": "Sans Verify : une clé partagée qui ouvre tous les comptes, journalisée comme un simple compte de service."
+   },
+   {
+    "text": "Avec Verify : un jeton délégué pour un seul client, valide quelques minutes, journalisé comme « assistant de paiement, agissant pour Marie T. »"
+   }
+  ]
+ },
+ {
+  "scene": "s4",
+  "lines": [
+   {
+    "text": "Scène quatre : une attaque par pulvérisation de mots de passe, et un administrateur Active Directory dormant réactivé."
+   },
+   {
+    "text": "Sans Verify, l'équipe de sécurité voit un pic d'erreurs 401.",
+    "say": "Sans Verify, l'équipe de sécurité voit un pic d'erreurs quatre cent un."
+   },
+   {
+    "text": "Avec Identity Protection, elle voit tout le chemin d'attaque, à travers Okta, Active Directory et Verify, et réagit depuis un seul endroit."
+   }
+  ]
+ },
+ {
+  "scene": "s5",
+  "lines": [
+   {
+    "text": "Scène cinq : le responsable de l'API a quitté la banque il y a trois mois."
+   },
+   {
+    "text": "Sans Verify, ses approbations et le secret client sont toujours actifs."
+   },
+   {
+    "text": "Avec Verify Governance, l'événement de départ retire le responsable, déclenche une nouvelle approbation, et révoque le client et ses jetons."
+   }
+  ]
+ },
+ {
+  "scene": "values",
+  "lines": [
+   {
+    "text": "Le résultat : une seule trame d'identité autour de la passerelle que vous avez déjà."
+   },
+   {
+    "text": "Clés d'accès et score de risque pour chaque consommateur."
+   },
+   {
+    "text": "Des jetons qui ne peuvent pas être rejoués."
+   },
+   {
+    "text": "Des agents d'IA avec un humain dans chaque ligne d'audit.",
+    "say": "Des agents d'i a avec un humain dans chaque ligne d'audit."
+   },
+   {
+    "text": "Gouvernance et détection des menaces, chez tous les fournisseurs d'identité."
+   },
+   {
+    "text": "En SaaS ou autogéré, pour répondre aux exigences d'une banque réglementée.",
+    "say": "En sasse ou autogéré, pour répondre aux exigences d'une banque réglementée."
+   }
+  ]
+ },
+ {
+  "scene": "close",
+  "lines": [
+   {
+    "text": "API Connect décide comment une API est exposée et contrôlée."
+   },
+   {
+    "text": "IBM Verify décide qui, ou quel agent, appelle vraiment, avec quel risque, et pour le compte de qui."
+   },
+   {
+    "text": "Commencez par une preuve de valeur sur un flux de paiement."
+   }
+  ]
+ }
+]
