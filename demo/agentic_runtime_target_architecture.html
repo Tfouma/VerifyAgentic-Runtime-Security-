@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Agentic Runtime Security v2, Step by Step</title>
+<title>Agentic Runtime Security Target Architecture, Step by Step</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
 <style>
-  /* The v2 reference architecture (docs/architecture/agentic-runtime-security-v2.pptx),
-     drawn from the same data the slide is built from (agentic_runtime_v2_data.js), with a
+  /* The target architecture (docs/architecture/agentic-runtime-security-target-architecture.pptx),
+     drawn from the same data the slide is built from (agentic_runtime_target_data.js), with a
      walkthrough: each step frames part of the diagram, lights what it uses and explains it
      in the side panel. Next / Back or the arrow keys step through it; the film
-     (film/record_runtime_architecture_v2.js) drives the same page through window.arch2. */
+     (film/record_runtime_target_architecture.js) drives the same page through window.targetArch. */
   :root {
     color-scheme: light;
     --ink: #14213d;
@@ -38,12 +38,11 @@
   .bx p { margin: 0; }
   .bx b { font-weight: 700; }
   .bx i { font-style: italic; }
-  .bx .add { color: #0043ce; }
   .bx.can { background: none; border: 0; }
   .bx.can svg { position: absolute; inset: 0; overflow: visible; }
   .bx.can p { position: relative; }
   svg.arr { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
-  svg.arr path { fill: none; stroke-linejoin: round; }
+  svg.arr > path { fill: none; stroke-linejoin: round; }   /* the line, not the arrowhead inside its marker */
   svg.arr .pulse { stroke-linecap: round; stroke-dasharray: 7 93; opacity: 0; }
   svg.arr.hot .pulse { opacity: .95; animation: travel 1.7s linear infinite; }
   @keyframes travel { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
@@ -64,7 +63,6 @@
   .panel.on { opacity: 1; transform: none; }
   .chip { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 16px; font-weight: 600; letter-spacing: .12em;
           text-transform: uppercase; color: #fff; background: var(--c, #0f62fe); padding: 6px 13px; border-radius: 8px; }
-  .chip.new { background: #0f62fe; margin-left: 8px; letter-spacing: .08em; }
   .panel h2 { margin: 18px 0 16px; font-size: 33px; line-height: 1.15; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
   .facts { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
   .facts li { position: relative; padding-left: 24px; font-size: 20.5px; line-height: 1.42; color: var(--ink-2); }
@@ -98,7 +96,6 @@
   .kss div { display: grid; grid-template-columns: 46px 1fr; gap: 14px; align-items: center; background: #fdecea; border: 1.3px solid #e3a59d; border-radius: 12px; padding: 11px 14px; font-size: 19px; line-height: 1.32; }
   .kss b { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: #c0392b; color: #fff; font-family: var(--mono); font-size: 20px; }
   .kss small { display: block; color: var(--ink-dim); font-size: 16px; margin-top: 2px; }
-  .kss .nw { display: inline-block; margin-left: 8px; font-family: var(--mono); font-size: 12.5px; font-weight: 600; color: #fff; background: #0f62fe; border-radius: 5px; padding: 1px 6px; vertical-align: 2px; }
   .src { margin-top: 16px; font-size: 15px; line-height: 1.45; color: var(--ink-dim); }
 
   /* ---------- presenter controls (hidden in the film) ---------- */
@@ -115,10 +112,10 @@
 <nav class="nav" aria-label="Walkthrough controls">
   <button id="prev" aria-label="Back">‹ Back</button><span class="pos" id="pos"></span><button id="next" aria-label="Next">Next ›</button>
 </nav>
-<script src="agentic_runtime_v2_data.js"></script>
+<script src="agentic_runtime_target_data.js"></script>
 <script>
 'use strict';
-const D = window.V2;
+const D = window.TARGET_ARCH;
 const EL = Object.fromEntries(D.els.map((e) => [e.id, e]));
 const COLOR = { purple: '#6b4fbb', band: '#5b3fa8', slate: '#4a5568', blue: '#0f62fe', gold: '#b8860b', green: '#2e7d32',
   navy: '#14213d', red: '#c0392b', orange: '#b45309', teal: '#00796b', steel: '#5b6577' };
@@ -201,8 +198,7 @@ function frameTo(frame, area, instant) {
 /* ------------------------------------------------------------------ the walkthrough */
 // Each step: what to frame (canvas px, or ids whose bounds to frame), what to light up,
 // the hot elements (ringed, arrows pulsing) and the side panel. Ids may name a group:
-// a zone lights its NEW tag, 'A' lights attack A's arrow and letter. lit: 'all' keeps
-// the whole diagram bright.
+// 'A' lights attack A's arrow and letter. lit: 'all' keeps the whole diagram bright.
 const ALL = [0, 0, 1920, 1200];
 const MAIN = [0, 96, 1545, 850];
 const PATH = ['zEmp', 'pRm', 'pTel', 'zEdge', 'gRemote', 'zIdp', 'idp', 'zAcp', 'agent', 'idconn', 'gateway', 'lifecycle', 'ks0',
@@ -225,9 +221,9 @@ const STEPS = [
     hot: ['a1', 'l1', 'gRemote', 'idp', 'n5'],
     panel: { chip: 'Step 1', c: COLOR.purple, title: 'Sign in with a passkey',
       facts: ['Through the <b>remote-access gateway</b> (VPN · ZTNA), with a <b>passkey</b> on a managed device',
-              'The identity provider now accepts <b>passkeys only</b>, no SMS or OTP, and binds the session to the device',
+              'The identity provider accepts <b>passkeys only</b>, no SMS or OTP, and binds the session to the device',
               'The job role becomes a <b>groups claim</b> in a signed token; signing keys rotate; <b>risk signals</b> go out via CAEP'],
-      extra: rn([5, '<em>Intent gap</em>: a stolen password or session no longer opens the door']) } },
+      extra: rn([5, '<em>Intent gap closed</em>: a stolen password or session does not open the door']) } },
   { id: 's2', frame: ['zEmp', 'gRemote', 'agent', 'idconn'], lit: ['zEmp', 'pRm', 'pTel', 'zEdge', 'gRemote', 'zAcp', 'agent', 'idconn', 'zIdp', 'idp'],
     hot: ['a2', 'l2', 'agent', 'idconn'],
     panel: { chip: 'Step 2', c: COLOR.slate, title: 'Chat with the agent',
@@ -237,23 +233,23 @@ const STEPS = [
   { id: 's3', frame: ['zAcp', 'mcp'], lit: ['zAcp', 'agent', 'idconn', 'gateway', 'lifecycle', 'ks0', 'zBank', 'mcp', 'n6', 'n3'],
     hot: ['a3', 'l3', 'gateway', 'mcp', 'n6', 'n3'],
     panel: { chip: 'Step 3', c: COLOR.slate, title: 'Tool call through the gateway',
-      facts: ['The <b>MCP gateway</b> is now <b>required</b>: prompt-injection and data-loss filters, a tool allow-list per agent',
+      facts: ['The <b>MCP gateway</b> is <b>required</b>: prompt-injection and data-loss filters, a tool allow-list per agent',
               'The <b>banking tools MCP server</b> gets the call with the employee\'s token, and stores no secrets',
               'The server has its own <b>workload identity (mTLS)</b>, an egress allow-list, and never logs tokens'],
-      extra: rn([6, '<em>Gateway and lifecycle</em> were optional in v1, now required'], [3, '<em>The MCP server</em> holds tokens in transit, so it is hardened']) } },
+      extra: rn([6, '<em>Gateway and lifecycle</em> are required for every agent'], [3, '<em>The MCP server</em> holds tokens in transit, so it is hardened']) } },
   { id: 's4a', frame: ['zAid', 'mcp'], lit: ['zAid', 'zAidHA', 'registry', 'ks1', 'aidHA', 'caep', 'mcp', 'n2'],
     hot: ['a4a', 'l4a', 'registry', 'ks1', 'aKs1'],
     panel: { chip: 'Step 4a', c: COLOR.blue, title: 'Is the agent live?',
       facts: ['The tools server asks <b>IBM Agent Identity</b> (formerly the agent identity service in IBM Verify)',
               'The <b>agent registry</b> knows the agent, its owner and its state: <b>ACTIVE</b> or <b>SUSPENDED</b>',
               'An active agent gets <b>its own token</b>, as the actor',
-              '<b>Kill switch 1</b> suspends it, and CAEP now pushes that <b>at once</b> to every service'],
-      extra: rn([2, '<em>Offline checks</em>: in v1, suspending the agent left issued tokens valid']) } },
+              '<b>Kill switch 1</b> suspends it, and CAEP pushes that <b>at once</b> to every service'],
+      extra: rn([2, '<em>Revocation at once</em>: suspending the agent also stops the tokens it already holds']) } },
   { id: 's4b', frame: ['exchange', 'mcp', 'idp', 'jw1'], lit: ['zAid', 'exchange', 'registry', 'mcp', 'zIdp', 'idp'],
     hot: ['a4b', 'l4b', 'exchange', 'jw1', 'ljw1'],
     panel: { chip: 'Step 4b', c: COLOR.blue, title: 'Token exchange, bound to a key',
       facts: ['Employee token + agent token → <b>one token</b>: sub = employee, act = agent · <b>no impersonation</b>',
-              'New: the token is <b>bound to the MCP server\'s key (DPoP)</b>, so a copied token is useless',
+              'The token is <b>bound to the MCP server\'s key (DPoP)</b>, so a copied token is useless',
               'Agent Identity first checks the <b>IdP\'s signature</b> with its published keys (JWKS)'],
       extra: `<div class="code">{ <span class="k">"sub"</span>: "rm-0427",
   <span class="k">"act"</span>: { <span class="k">"sub"</span>: "payments-assistant" },
@@ -262,15 +258,15 @@ const STEPS = [
   { id: 's4c', frame: ['rar', 'mcp'], lit: ['zAid', 'rar', 'exchange', 'mcp', 'n4a'], hot: ['a4c', 'l4c', 'rar', 'n4a'],
     panel: { chip: 'Step 4c', c: COLOR.blue, title: 'One token per action',
       facts: ['Rich authorization details name exactly which <b>database login</b> this action may get',
-              'New: an <b>amount ceiling</b>, the <b>payee</b> and the <b>account</b>: a transaction, not just a role',
-              'New: the token lives <b>60 seconds or less</b>'],
+              'An <b>amount ceiling</b>, the <b>payee</b> and the <b>account</b>: a transaction, not just a role',
+              'The token lives <b>60 seconds or less</b>'],
       extra: `<div class="code"><span class="k">"authorization_details"</span>: [{
   <span class="k">"type"</span>: "payment_initiation",
   <span class="k">"max_amount"</span>: { <span class="k">"value"</span>: <span class="n">25000</span>, <span class="k">"currency"</span>: "CAD" },
   <span class="k">"payee"</span>: "acct-…4471",
-  <span class="k">"account"</span>: "chq-…0912" }]</div>` + rn([4, '<em>Role, not transaction</em>: v1 granted a role for two minutes']) } },
+  <span class="k">"account"</span>: "chq-…0912" }]</div>` + rn([4, '<em>Per transaction, not per role</em>: the agent may make exactly this payment']) } },
   { id: 's5', frame: ['zAid'], lit: ['zAid', 'zAidHA', 'ciba', 'registry', 'exchange', 'rar', 'phone'], hot: ['ciba'],
-    panel: { chip: 'Step 5', c: COLOR.blue, title: 'Approve high risk on your own phone', isNew: true,
+    panel: { chip: 'Step 5', c: COLOR.blue, title: 'Approve high risk on your own phone',
       facts: ['Above a set amount, or for a <b>new payee</b>, Agent Identity asks the employee to approve',
               'The request arrives on the employee\'s <b>own phone</b> (OpenID CIBA), <b>before</b> the action token is issued',
               'A hijacked session or an injected prompt <b>cannot approve a payment</b> on its own'] } },
@@ -280,7 +276,7 @@ const STEPS = [
       facts: ['The tools server presents the <b>per-action token</b> to <b>HashiCorp Vault Enterprise</b>',
               'Vault checks Agent Identity\'s signature; the <b>trust profile</b> maps user = sub and agent = act.sub',
               '<b>Entities</b> link the employees and the agent to their Agent Identity IDs',
-              'New: Vault <b>acts on CAEP revocations</b> at once'] } },
+              'Vault <b>acts on CAEP revocations</b> at once'] } },
   { id: 's6x', frame: ['zVault'], lit: ['zVault', 'zVaultHA', 'trust', 'entities', 'ceiling', 'n4a'], hot: ['decision', 'ceiling', 'entities'],
     panel: { chip: 'Step 6', c: COLOR.gold, title: 'Three yeses, checked online',
       extra: `<div class="formula"><span>employee's policy</span><em>∩</em><span>agent's ceiling</span><em>∩</em><span>token's request</span></div>
@@ -288,12 +284,12 @@ const STEPS = [
           <tr><td>Manager initiates a payment</td><td class="ok">✓ allowed</td></tr>
           <tr><td>Manager cancels a payment</td><td class="no">✗ never cancel</td></tr>
           <tr><td>Teller initiates a payment</td><td class="no">✗ view only</td></tr></table>
-        <ul class="facts" style="margin-top:14px"><li>New: for high-risk actions, Vault also <b>checks online</b> that nothing was revoked</li></ul>` } },
+        <ul class="facts" style="margin-top:14px"><li>For high-risk actions, Vault also <b>checks online</b> that nothing was revoked</li></ul>` } },
   { id: 's6y', frame: ['zVault'], lit: ['zVault', 'zVaultHA', 'decision', 'entities', 'ceiling', 'trust'],
     hot: ['aAllow', 'lAllow', 'dbengine', 'audit', 'ks2'],
     panel: { chip: 'Step 6', c: COLOR.gold, title: 'Allowed: a two-minute user, view only',
       facts: ['Vault\'s <b>database engine</b> creates a database user that lives <b>two minutes</b>',
-              'New: that user can only <b>view</b>; payments go through the hub',
+              'That user can only <b>view</b>; payments go through the hub',
               'The <b>audit log</b> names the employee, the agent and the transaction',
               '<b>Kill switch 2</b>: disable the agent\'s entity, and no login is issued'] } },
   { id: 's7a', frame: ['mcp', 'db', 'dbengine'], lit: ['zBank', 'mcp', 'db', 'zVault', 'dbengine'], hot: ['a7a', 'l7a', 'db', 'aCreate', 'lCreate'],
@@ -301,14 +297,14 @@ const STEPS = [
       facts: ['The tools server reads the <b>payments database</b> with the two-minute user',
               'Vault created that user; two minutes later it is gone: <b>nothing to steal, nothing to reuse</b>'] } },
   { id: 's7b', frame: ['mcp', 'hub', 'ks3'], lit: ['zBank', 'mcp', 'hub', 'ks3', 'n4b'], hot: ['a7b', 'l7b', 'hub', 'n4b'],
-    panel: { chip: 'Step 7b', c: COLOR.navy, title: 'Pay through the hub', isNew: true,
+    panel: { chip: 'Step 7b', c: COLOR.navy, title: 'Pay through the hub',
       facts: ['To pay, the tools server calls the <b>payments hub</b> with the per-action token',
-              'The hub is now <b>the only path that writes payments</b>: no agent writes to a table'] } },
+              'The hub is <b>the only path that writes payments</b>: no agent writes to a table'] } },
   { id: 's8', frame: ['hub', 'db', 'ks3'], lit: ['zBank', 'hub', 'db', 'ks3', 'mcp'], hot: ['a8', 'l8', 'hub', 'ks3', 'db'],
-    panel: { chip: 'Step 8', c: COLOR.green, title: 'Checks first, then the write', isNew: true,
+    panel: { chip: 'Step 8', c: COLOR.green, title: 'Checks first, then the write',
       facts: ['<b>Fraud scoring</b>, <b>sanctions screening</b>, <b>amount limits</b> and <b>maker-checker</b> run first',
               'Only then does the hub write the payment',
-              '<b>Kill switch 3</b> (new) freezes anything the agent has queued'] } },
+              '<b>Kill switch 3</b> freezes anything the agent has queued'] } },
   { id: 'feed', frame: ['mcp', 'feed'], lit: ['zBank'], hot: ['mcp', 'aFeed', 'feed'],
     panel: { chip: 'On record', c: COLOR.navy, title: 'Activity feed → SIEM / SOAR',
       facts: ['Every action is recorded with the <b>employee</b>, the <b>agent</b>, the <b>token</b> and the <b>decision</b>',
@@ -318,10 +314,10 @@ const STEPS = [
     hot: ['ks0', 'ks1', 'ks2', 'ks3', 'aKs1'],
     panel: { chip: 'Control', c: COLOR.red, title: 'Four kill switches',
       extra: `<div class="kss">
-        <div><b>0</b><span>Agent platform: stop the agent<small>the agent lifecycle, now required</small></span></div>
+        <div><b>0</b><span>Agent platform: stop the agent<small>in the agent lifecycle, required for every agent</small></span></div>
         <div><b>1</b><span>Agent Identity: suspend the agent<small>pushed at once to every service via CAEP</small></span></div>
         <div><b>2</b><span>Vault: disable the agent's entity<small>no database login, whatever the tokens say</small></span></div>
-        <div><b>3</b><span>Payments hub: freeze its payments <span class="nw">NEW</span><small>nothing the agent queued goes out</small></span></div></div>
+        <div><b>3</b><span>Payments hub: freeze its payments<small>nothing the agent queued goes out</small></span></div></div>
         <div class="note">Any one of them cuts the chain.</div>` } },
   { id: 'soc', frame: ['zSoc'], lit: ['zSoc', 'soc'], hot: ['zSoc', 'soc'],
     panel: { chip: 'Response', c: COLOR.band, title: 'The SOC, with target times',
@@ -330,71 +326,71 @@ const STEPS = [
               '<b>Shared signals</b>: indicators to and from CCCS, FS-ISAC and suppliers such as Bell'],
       extra: '<div class="note">Target times are proposals to agree with the bank\'s SOC.</div>' } },
   { id: 'res', frame: ['zRes', 'vaultHA'], lit: ['zRes', 'res', 'zVault', 'vaultHA', 'n1b', 'n1c'], hot: ['zRes', 'res', 'vaultHA', 'n1b', 'n1c'],
-    panel: { chip: 'Resilience', c: COLOR.green, title: 'Keeps running, stops safely', isNew: true,
+    panel: { chip: 'Resilience', c: COLOR.green, title: 'Keeps running, stops safely',
       facts: ['<b>Agent Identity</b>: active-active in two regions; signing keys rotate with overlap',
               '<b>Vault</b>: three-node HA cluster, a DR replica in region B, HSM auto-unseal',
               '<b>Fails closed</b>: if either is down, agents stop, payments wait, staff carry on',
               'Failover tested against <b>RTO / RPO</b> per service (OSFI E-21)'],
-      extra: rn([1, '<em>No HA or DR</em> was shown for the two services on every action\'s path']) } },
+      extra: rn([1, '<em>Resilient core</em>: the two services on every action\'s path run in two regions']) } },
 
   { id: 'edge', frame: ['gSpeed', 'gExpo'], lit: ['zEdge', 'gRemote', 'gSpeed', 'gApi', 'gVendor', 'gExpo', 'gEmail', 'n8b'],
     hot: ['gSpeed', 'gExpo', 'n8b'],
-    panel: { chip: 'Around the path', c: COLOR.orange, title: 'The internet edge', isNew: true,
+    panel: { chip: 'Around the path', c: COLOR.orange, title: 'The internet edge',
       facts: ['Every door mapped; <b>no default passwords</b>; <b>critical patches in 24 hours</b>',
               '<b>MFA or passkeys</b> on VPN and webmail; no admin portal on the internet',
               '<b>Machine-speed defence</b>: rate limits, lockout, bot and agent detection'] } },
   { id: 'third', frame: ['zThird', 'gVendor'], lit: ['zThird', 'pVen', 'supplier', 'zEdge', 'gVendor'], hot: ['aVen', 'gVendor', 'supplier'],
-    panel: { chip: 'Around the path', c: COLOR.teal, title: 'Third parties', isNew: true,
+    panel: { chip: 'Around the path', c: COLOR.teal, title: 'Third parties',
       facts: ['Vendor staff sign in through <b>B2B federation</b>, time-boxed and just in time',
               'A <b>supplier register</b> records what each supplier holds; each gets <b>only the data it needs</b>',
               'Supplier oversight under <b>OSFI B-10</b>'] } },
   { id: 'ops', frame: ['zOps', 'gEmail'], lit: ['zOps', 'desk', 'zEdge', 'gEmail'], hot: ['desk', 'aDesk'],
-    panel: { chip: 'Around the path', c: COLOR.steel, title: 'The disclosure desk', isNew: true,
+    panel: { chip: 'Around the path', c: COLOR.steel, title: 'The disclosure desk',
       facts: ['Data requests from authorities go to <b>one desk</b>, never to an inbox',
               'Nothing leaves before a <b>callback</b> on an independently found number, and <b>four-eyes</b> release',
               'An agent may <b>draft</b> a reply, <b>never send</b> it; every release is logged'] } },
   { id: 'pre', frame: ['zPre'], lit: ['zPre', 'pre'], hot: ['zPre', 'pre'],
-    panel: { chip: 'Around the path', c: COLOR.steel, title: 'Pre-production & test', isNew: true,
+    panel: { chip: 'Around the path', c: COLOR.steel, title: 'Pre-production & test',
       facts: ['Held to <b>production\'s identity rules</b>: passkeys, Agent Identity, Vault, two-minute credentials',
               '<b>Masked or synthetic data</b> only; real data found there is an ISPM finding',
               '<b>No shared trust</b> with production; watched by ITDR'] } },
   { id: 'admin', frame: ['zAdm'], lit: ['zAdm', 'adm', 'n7'], hot: ['zAdm', 'adm', 'n7'],
-    panel: { chip: 'Around the path', c: COLOR.navy, title: 'The admin plane', isNew: true,
+    panel: { chip: 'Around the path', c: COLOR.navy, title: 'The admin plane',
       facts: ['<b>Privileged access (PAM)</b>: just-in-time admin rights, recorded sessions',
               '<b>Four-eyes change control</b> for agent ceilings, Vault policies and Agent Identity settings',
               '<b>Break-glass accounts</b>: sealed, and alerted on every use'],
-      extra: rn([7, '<em>No admin plane</em>: who could change a ceiling or a policy?']) } },
+      extra: rn([7, '<em>Governed admin plane</em>: every change to a ceiling or a policy is controlled']) } },
   { id: 'observe', frame: [0, 0, 1545, 1200], lit: 'all', hot: ['band', 'obs', 'n8a'],
     panel: { chip: 'Across everything', c: COLOR.band, title: 'ISPM + ITDR over the whole estate',
       facts: ['<b>Discovers</b> every identity: employees, agents, service and vendor accounts',
               '<b>In every environment</b>: production, pre-production, test and the internet edge',
               '<b>Detects</b> posture gaps and live threats, and <b>responds</b> with SOAR playbooks and the kill switches'],
       extra: `<div class="chain"><b style="font-weight:600">Maps</b><span>employee</span><i>→</i><span>agent</span><i>→</i><span>token</span><i>→</i><span>Vault login</span><i>→</i><span>data</span></div>`
-        + rn([8, '<em>Only the agent path</em> was modelled in v1']) } },
+        + rn([8, '<em>The whole estate</em>, not just the agent path']) } },
 
   { id: 'atkA', frame: ['zAtk', 'zPre'], lit: ['zAtk', 'attackers', 'zPre', 'pre'], hot: ['A', 'zPre'],
     panel: { chip: 'Attack A', c: COLOR.red, title: 'Bell · November 2026',
       facts: ['What Bell calls an <b>“agentic threat actor”</b> reached internal systems, including a <b>pre-production</b> environment',
               'Customer data from five brands was exposed; the way in has <b>not been disclosed</b>',
-              'v2: pre-production follows <b>production\'s rules</b>, shares no trust, and is watched by ITDR'],
+              'In this design, pre-production follows <b>production\'s rules</b>, shares no trust, and is watched by ITDR'],
       extra: '<div class="src">Sources: CBC News; The Globe and Mail; BreachNews</div>' } },
   { id: 'atkB', frame: ['attackers', 'gExpo'], lit: ['zAtk', 'attackers', 'zEdge', 'gExpo', 'gSpeed'], hot: ['B', 'gExpo', 'gSpeed'],
     panel: { chip: 'Attack B', c: COLOR.red, title: 'Swiss NCSC · November 2026',
       facts: ['The first confirmed attacks run with <b>AI agents</b>: five cases, three against critical infrastructure',
               'The way in: <b>default or easily guessed passwords</b>, and <b>known, unpatched flaws</b> on internet-facing systems',
-              'v2: every door mapped, <b>patches in 24 hours</b>, <b>passkeys</b> on every door, machine-speed blocking'],
+              'In this design: every door mapped, <b>patches in 24 hours</b>, <b>passkeys</b> on every door, machine-speed blocking'],
       extra: '<div class="src">Sources: Swiss NCSC advisory, via The Hacker News and Security Affairs</div>' } },
   { id: 'atkC', frame: ['zThird', 'zAtk'], lit: ['zThird', 'supplier', 'pVen', 'zAtk', 'attackers'], hot: ['C', 'supplier'],
     panel: { chip: 'Attack C', c: COLOR.red, title: 'Chain IQ (UBS, Pictet) · June 2025',
       facts: ['A procurement supplier was breached; it said <b>19 other companies</b> were also targeted',
               'UBS: data on tens of thousands of employees, no client data. Pictet: invoice data',
-              'v2: a <b>supplier register</b>, the minimum data shared, <b>time-boxed federated</b> vendor access'],
+              'In this design: a <b>supplier register</b>, the minimum data shared, <b>time-boxed federated</b> vendor access'],
       extra: '<div class="src">Sources: CNN; Tech Monitor; CPO Magazine</div>' } },
   { id: 'atkD', frame: ['zAtk', 'zOps', 'gEmail'], lit: ['zAtk', 'attackers', 'zEdge', 'gEmail', 'zOps', 'desk'], hot: ['D', 'gEmail', 'aDesk', 'desk'],
     panel: { chip: 'Attack D', c: COLOR.red, title: 'Revolut · 2026',
       facts: ['Attackers took over an Italian government agency\'s <b>certified mailbox</b> and posed as police',
               'Revolut confirmed it disclosed customer data; the attacker claims <b>about 700 customers</b>',
-              'v2: the disclosure desk <b>calls back</b> on an independently found number; four eyes; agents never send'],
+              'In this design, the disclosure desk <b>calls back</b> on an independently found number; four eyes; agents never send'],
       extra: '<div class="src">Sources: Cybernews; Silicon UK; Swiss Observer. Customer figures are the attacker\'s claims.</div>' } },
 
   { id: 'notes', frame: ['rv'], lit: ['rv', 'rv1', 'rv2', 'rv3', 'rv4', 'rv5', 'rv6', 'rv7', 'rv8', 'rhead'], hot: ['rv'] },
@@ -407,7 +403,7 @@ function renderPanel(p) {
   if (!p) { panel.classList.remove('on'); return; }
   const fill = () => {
     panel.style.setProperty('--c', p.c);
-    panel.innerHTML = `<span class="chip" style="--c:${p.c}">${p.chip}</span>${p.isNew ? '<span class="chip new">New in v2</span>' : ''}
+    panel.innerHTML = `<span class="chip" style="--c:${p.c}">${p.chip}</span>
       <h2>${p.title}</h2>${p.facts ? `<ul class="facts">${p.facts.map((f) => `<li>${f}</li>`).join('')}</ul>` : ''}${p.extra || ''}`;
     panel.classList.add('on');
   };
@@ -448,7 +444,7 @@ addEventListener('keydown', (e) => {
 });
 
 // The film's handle on the page.
-window.arch2 = {
+window.targetArch = {
   film() { filmMode = true; document.body.classList.add('film'); fit(); },
   go,
   steps: () => STEPS.map((s) => s.id),

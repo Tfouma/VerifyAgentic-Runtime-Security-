@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Agentic runtime security reference architecture, v2, as one editable PowerPoint slide.
+"""Agentic runtime security target architecture, as one editable PowerPoint slide.
 
-v2 keeps v1's visual language (Arial 9 pt, dashed zones, 0.75 pt boxes, 1.5 pt flow
-arrows, red kill switches, a purple ISPM / ITDR band) and adds what the review of v1
-found missing: resilience, transaction-level control, the admin plane, the internet
-edge, pre-production, third parties, data disclosure, and four real attacks (A-D)
-traced to the control that stops each one.
+One visual language throughout (Arial 9 pt, dashed zones, 0.75 pt boxes, 1.5 pt flow
+arrows, red kill switches, a purple ISPM / ITDR band). The slide follows one request
+through the agent pattern and shows what keeps it safe: resilience, transaction-level
+control, the admin plane, the internet edge, pre-production, third parties, data
+disclosure, and four real attacks (A-D) traced to the control that stops each one.
 
-usage: python3 build_v2_diagram.py [out.pptx]      (python-pptx; Pillow for the fit check)
+usage: python3 build_target_architecture.py [out.pptx]      (python-pptx; Pillow for the fit check)
 
-It also writes demo/agentic_runtime_v2_data.js, the same diagram as data, which the
-walkthrough page demo/agentic_runtime_architecture_v2.html and its film draw from.
+It also writes demo/agentic_runtime_target_data.js, the same diagram as data, which the
+walkthrough page demo/agentic_runtime_target_architecture.html and its film draw from.
 """
 import re
 import sys
@@ -29,7 +29,7 @@ W, H = 1920, 1200          # canvas in px at 96 dpi: 20 x 12.5 in
 PX = 9525                  # EMU per px
 
 NAVY, SLATE, GREY = '14213D', '4A5568', '8A94A3'
-BLUE, ADDED = '0F62FE', '0043CE'           # ADDED: text added to a v1 box
+BLUE = '0F62FE'
 PURPLE, BAND = '6B4FBB', '5B3FA8'
 GOLD, GREEN, RED, KILL = 'B8860B', '2E7D32', 'C0392B', '7A1F16'
 ORANGE, TEAL, AMBER, WHITE = 'B45309', '00796B', 'FFB000', 'FFFFFF'
@@ -40,33 +40,31 @@ WARNINGS = []
 
 prs = Presentation()
 prs.slide_width, prs.slide_height = Emu(W * PX), Emu(H * PX)
-prs.core_properties.title = 'Agentic Runtime Security — v2 reference architecture'
+prs.core_properties.title = 'Agentic Runtime Security — target architecture'
 prs.core_properties.author = prs.core_properties.last_modified_by = ''
 slide = prs.slides.add_slide(prs.slide_layouts[6])         # blank layout
 
 
 # ---------------------------------------------------------------- text helpers
 def runs(text):
-    """'**bold**', '__italic__', '[[added in v2]]' -> [(text, bold, italic, added)]."""
-    out, buf, b, i, a, k = [], '', False, False, False, 0
+    """'**bold**', '__italic__' -> [(text, bold, italic)]."""
+    out, buf, b, i, k = [], '', False, False, 0
     while k < len(text):
         two = text[k:k + 2]
-        if two in ('**', '__', '[[', ']]'):
+        if two in ('**', '__'):
             if buf:
-                out.append((buf, b, i, a))
+                out.append((buf, b, i))
                 buf = ''
             if two == '**':
                 b = not b
-            elif two == '__':
-                i = not i
             else:
-                a = two == '[['
+                i = not i
             k += 2
         else:
             buf += text[k]
             k += 1
     if buf:
-        out.append((buf, b, i, a))
+        out.append((buf, b, i))
     return out
 
 
@@ -84,7 +82,7 @@ def _face(size, bold, italic):
 
 def measure(text, size):
     try:
-        return sum(_face(size, b, i).getlength(t) / 4 for t, b, i, _ in runs(text))
+        return sum(_face(size, b, i).getlength(t) / 4 for t, b, i in runs(text))
     except Exception:
         return len(text) * size * 0.75
 
@@ -99,7 +97,7 @@ def fit(name, paras, size, width, height):
     width -= 4                      # LibreOffice and PowerPoint wrap a little earlier than the raw advance widths
     for para in paras:
         line_w, count = 0.0, 1
-        for t, b, i, _ in runs(para):
+        for t, b, i in runs(para):
             for piece in re.split(r'( )', t):
                 if not piece:
                     continue
@@ -124,12 +122,12 @@ def write(tf, paras, size, color, align):
     for n, para in enumerate(paras):
         p = tf.paragraphs[0] if n == 0 else tf.add_paragraph()
         p.alignment = align
-        for t, b, i, a in runs(para):
+        for t, b, i in runs(para):
             r = p.add_run()
             r.text = t
             f = r.font
             f.name, f.size, f.bold, f.italic = 'Arial', Pt(size), b, i
-            f.color.rgb = RGBColor.from_string(ADDED if a else color)
+            f.color.rgb = RGBColor.from_string(color)
 
 
 
@@ -140,7 +138,7 @@ ALIGN = {'l': PP_ALIGN.LEFT, 'c': PP_ALIGN.CENTER, 'r': PP_ALIGN.RIGHT}
 ANCHOR = {'t': MSO_ANCHOR.TOP, 'm': MSO_ANCHOR.MIDDLE, 'b': MSO_ANCHOR.BOTTOM}
 
 # Every shape is also recorded here, with an id, so the walkthrough page and its film
-# (demo/agentic_runtime_architecture_v2.html) draw exactly this diagram.
+# (demo/agentic_runtime_target_architecture.html) draw exactly this diagram.
 ELEMENTS = []
 _ids = {}
 
@@ -157,14 +155,12 @@ def _id(eid, prefix='e'):
 
 def html(para):
     out = []
-    for t, b, i, a in runs(para):
+    for t, b, i in runs(para):
         t = t.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
         if b:
             t = f'<b>{t}</b>'
         if i:
             t = f'<i>{t}</i>'
-        if a:
-            t = f'<span class="add">{t}</span>'
         out.append(t)
     return ''.join(out)
 
@@ -174,7 +170,7 @@ def px(v):
 
 
 def plain(shape):
-    """Drop the theme style python-pptx adds, so only explicit formatting applies (as in v1)."""
+    """Drop the theme style python-pptx adds, so only explicit formatting applies."""
     style = shape._element.find(qn('p:style'))
     if style is not None:
         shape._element.remove(style)
@@ -209,7 +205,7 @@ def box(x, y, w, h, paras=(), *, kind='round', adj=0.08, fill=WHITE, line=SLATE,
     if paras:
         write(tf, paras, size, color, ALIGN[align])
         if check:
-            fit(name or re.sub(r'[*_\[\]]', '', paras[0])[:34], paras, size, w - left - right, h - top - bottom)
+            fit(name or re.sub(r'[*_]', '', paras[0])[:34], paras, size, w - left - right, h - top - bottom)
     ELEMENTS.append({'t': 'box', 'id': eid, 'g': group, 'k': kind, 'x': x, 'y': y, 'w': w, 'h': h,
                      'r': adj if kind == 'round' else 0, 'fill': fill, 'line': line, 'lw': lw if line else 0,
                      'dash': dash, 'size': size, 'color': color, 'inset': list(inset), 'anchor': anchor,
@@ -222,29 +218,15 @@ def text(x, y, w, h, paras, *, size=9, color=NAVY, align='l', anchor='t', name=N
                inset=(0, 0, 0, 0), align=align, anchor=anchor, name=name, eid=eid, group=group)
 
 
-def zone(x, y, w, h, title, line, fill, *, anchor='t', align='l', new=False, eid=None):
+def zone(x, y, w, h, title, line, fill, *, anchor='t', align='l', eid=None):
     box(x, y, w, h, [f'**{title}**'], kind='round', adj=0.02, fill=fill, line=line, dash=True,
         size=10.5, inset=(10, 6, 10, 2.7), anchor=anchor, align=align, check=False, name=f'zone: {title}',
         eid=eid, group=eid)
-    if new:
-        new_tag(x + 10 + measure(f'**{title}**', 10.5) + 6, y + 8, group=eid)
 
 
-def new_tag(x, y, group=None):
-    box(x, y, 30, 14, ['**NEW**'], kind='round', adj=0.3, fill=BLUE, line=None, size=7, color=WHITE,
-        inset=(0, 0, 0, 0), anchor='m', align='c', check=False, name='tag: new', group=group)
-
-
-def kill(x, y, w, h, words, *, new=False, eid=None):
+def kill(x, y, w, h, words, *, eid=None):
     box(x, y, w, h, [f'**{words}**'], kind='rect', fill='FDECEA', line=RED, size=8.3, color=KILL,
         inset=(4, 2, 4, 2.7), anchor='m', align='c', name=words[:14], eid=eid, group=eid)
-    if new:
-        new_tag(x + w - 34, y - 8, group=eid)
-
-
-def tag_after(x, y, title, group=None):
-    """NEW tag right after a box's bold first line (box at x, y with the default insets)."""
-    new_tag(x + 8 + measure(title, 9) + 6, y + 5, group=group)
 
 
 def person(cx, top, eid):
@@ -255,9 +237,9 @@ def person(cx, top, eid):
 
 
 def note(n, x, y, eid=None, group=None):
-    """Amber review marker (top-left at x, y)."""
+    """Amber design-choice marker (top-left at x, y)."""
     box(x, y, 18, 18, [f'**{n}**'], kind='oval', fill=AMBER, line='7A4E00', size=8, inset=(0, 0, 0, 0),
-        anchor='m', align='c', check=False, name=f'review note {n}', eid=eid, group=group or f'n{n}')
+        anchor='m', align='c', check=False, name=f'design choice {n}', eid=eid, group=group or f'n{n}')
 
 
 def attack(letter, x, y, eid=None, group=None):
@@ -308,7 +290,7 @@ def label(cx, cy, words, eid, *, color=NAVY, size=8.3, group=None):
 # =================================================================== the slide
 # ---- backgrounds: band and zones -------------------------------------------
 box(10, 8, 1530, 84, [
-    '**IBM Verify Identity Protection + SIEM / SOAR — ISPM and ITDR over the whole estate** (v1 covered the agent path only)',
+    '**IBM Verify Identity Protection + SIEM / SOAR — ISPM and ITDR over the whole estate**',
     '**Discovers** every identity — employees, agents, service and vendor accounts — in production, pre-production, test and at '
     'the internet edge  ·  **Maps** who acts for whom: employee → agent → token → Vault login → data  ·  **Detects** posture gaps '
     '(default or weak passwords, MFA gaps, dormant vendor accounts, standing admins, real data in pre-production) and live threats '
@@ -317,23 +299,23 @@ box(10, 8, 1530, 84, [
 ], adj=0.06, fill='F1ECFB', line=BAND, lw=1.5, inset=(14, 2, 14, 2.7), anchor='m', name='ISPM + ITDR band', eid='band')
 
 zone(10, 112, 170, 353, 'Bank employees', GREY, 'FAFAFA', eid='zEmp')
-zone(10, 480, 170, 220, 'Third parties', TEAL, 'E9F5F3', new=True, eid='zThird')
+zone(10, 480, 170, 220, 'Third parties', TEAL, 'E9F5F3', eid='zThird')
 zone(10, 715, 170, 220, 'Real attackers', RED, 'FDF1EF', eid='zAtk')
-zone(195, 112, 160, 823, 'Internet edge', ORANGE, 'FFF4E5', new=True, eid='zEdge')
+zone(195, 112, 160, 823, 'Internet edge', ORANGE, 'FFF4E5', eid='zEdge')
 zone(370, 112, 320, 158, 'Workforce identity provider', PURPLE, 'F3F0FA', eid='zIdp')
 zone(370, 330, 320, 405, 'Agentic Control Plane', SLATE, 'F2F4F8', eid='zAcp')
-zone(370, 750, 320, 185, 'Bank operations', '5B6577', 'F4F6F9', new=True, eid='zOps')
+zone(370, 750, 320, 185, 'Bank operations', '5B6577', 'F4F6F9', eid='zOps')
 zone(735, 112, 805, 240, AGENT_ID_TITLE, BLUE, 'EDF3FF', eid='zAid')
 zone(735, 372, 805, 563, 'Bank environment — production', GREY, 'FBFBF8', anchor='b', align='r', eid='zBank')
 zone(1195, 395, 335, 460, 'HashiCorp Vault Enterprise', GOLD, 'FBF5E6', eid='zVault')
-zone(10, 952, 410, 238, 'Pre-production & test', '5B6577', 'EEF0F3', new=True, eid='zPre')
-zone(435, 952, 365, 238, 'Admin plane', NAVY, 'EEF1F6', new=True, eid='zAdm')
+zone(10, 952, 410, 238, 'Pre-production & test', '5B6577', 'EEF0F3', eid='zPre')
+zone(435, 952, 365, 238, 'Admin plane', NAVY, 'EEF1F6', eid='zAdm')
 zone(815, 952, 365, 238, 'Detection & response (SOC)', BAND, 'F3F0FA', eid='zSoc')
-zone(1195, 952, 345, 238, 'Resilience', GREEN, 'F1F8F1', new=True, eid='zRes')
-# zone-title additions in v2 colour
+zone(1195, 952, 345, 238, 'Resilience', GREEN, 'F1F8F1', eid='zRes')
+# details after two zone titles
 text(735 + 10 + measure(f'**{AGENT_ID_TITLE}**', 10.5) + 6, 121, 260, 16,
-     ['[[· active-active in two regions]]'], size=9, eid='zAidHA', group='zAid')
-text(1195 + 10 + measure('**HashiCorp Vault Enterprise**', 10.5) + 6, 404, 120, 16, ['[[· HA + DR]]'], size=9,
+     ['· active-active in two regions'], size=9, eid='zAidHA', group='zAid')
+text(1195 + 10 + measure('**HashiCorp Vault Enterprise**', 10.5) + 6, 404, 120, 16, ['· HA + DR'], size=9,
      eid='zVaultHA', group='zVault')
 
 # ---- column 1: people, third parties, attackers ----------------------------
@@ -342,7 +324,6 @@ text(13, 213, 164, 46, ['Relationship manager', '__view accounts; initiate__', '
      eid='pRm-l', group='pRm')
 box(22, 266, 146, 52, ['**Own phone**', 'passkey + step-5 approval (CIBA)'], line=PURPLE, name='phone', eid='phone',
     group='phone')
-tag_after(22, 266, '**Own phone**', group='phone')
 person(95, 338, 'pTel')
 text(13, 401, 164, 32, ['Bank teller', '__view accounts only__'], align='c', eid='pTel-l', group='pTel')
 
@@ -376,26 +357,26 @@ box(205, 845, 140, 80, ['**Email & webmail**', 'MFA, no legacy login; data reque
 
 # ---- column 3: identity provider, control plane, operations ----------------
 box(385, 138, 290, 122, ['**Okta · Microsoft Entra ID · Ping · IBM Verify · …**',
-                         '• [[passkeys (FIDO2) only — no SMS or OTP]]',
-                         '• [[device-bound sessions]]',
+                         '• passkeys (FIDO2) only — no SMS or OTP',
+                         '• device-bound sessions',
                          '• job role → __groups__ claim',
-                         '• signed tokens · JWKS[[, keys rotated]]',
-                         '• [[risk signals out via CAEP]]',
-                         '• [[on-premises AD and Entra ID in sync]]'], line=PURPLE, name='workforce idp', eid='idp')
+                         '• signed tokens · JWKS, keys rotated',
+                         '• risk signals out via CAEP',
+                         '• on-premises AD and Entra ID in sync'], line=PURPLE, name='workforce idp', eid='idp')
 
 box(385, 356, 290, 54, ['**Payments Assistant agent**', 'registered agent; the LLM picks tools and never sees tokens'],
     name='agent', eid='agent')
 box(385, 418, 290, 54, ['**Identity connection** (per employee)',
                         'each employee signs in as themselves; no shared service account'], name='identity connection',
     eid='idconn')
-box(385, 480, 290, 100, ['**MCP gateway** [[— now required]]',
+box(385, 480, 290, 100, ['**MCP gateway** — required',
                          '(e.g. IBM ContextForge) one governed endpoint for all tools · guardrails · RBAC · '
                          'rate limits · audit',
-                         '• [[prompt-injection and data-loss filters]]', '• [[tool allow-list per agent]]'],
+                         '• prompt-injection and data-loss filters', '• tool allow-list per agent'],
     name='mcp gateway', eid='gateway')
-box(385, 588, 290, 98, ['**Agent lifecycle** [[— now required]]',
+box(385, 588, 290, 98, ['**Agent lifecycle** — required',
                         'inventory · evaluation before release · sandboxed runtime · platform kill switch',
-                        '• [[red-team tests; behaviour baseline sent to ITDR]]'], name='agent lifecycle', eid='lifecycle')
+                        '• red-team tests; behaviour baseline sent to ITDR'], name='agent lifecycle', eid='lifecycle')
 kill(385, 696, 290, 26, 'Kill switch 0: stop the agent in the platform', eid='ks0')
 
 box(385, 778, 290, 147, ['**Disclosure desk** (data requests from authorities)',
@@ -405,7 +386,7 @@ box(385, 778, 290, 147, ['**Disclosure desk** (data requests from authorities)',
                          '• every release logged to the SIEM'], line='5B6577', name='disclosure desk', eid='desk')
 
 # ---- IBM Agent Identity (formerly IBM Verify agent identity) -------------------
-kill(750, 145, 230, 36, 'Kill switch 1: suspend the agent [[— pushed at once via CAEP]]', eid='ks1')
+kill(750, 145, 230, 36, 'Kill switch 1: suspend the agent — pushed at once via CAEP', eid='ks1')
 box(750, 190, 205, 45, ['**Two regions, active-active**', 'signing keys rotate with overlap'],
     fill='F1F8F1', line=GREEN, name='agent identity resilience', eid='aidHA')
 box(1012, 140, 250, 95, ['**Step-up approval (CIBA)**',
@@ -414,23 +395,21 @@ box(1012, 140, 250, 95, ['**Step-up approval (CIBA)**',
 box(1274, 140, 250, 95, ['**Shared signals (CAEP)**',
                          'pushes revocation the moment risk changes — session, agent or token — to the MCP '
                          'server, Vault and the payments hub'], line=BLUE, name='caep', eid='caep', group='caep')
-tag_after(1012, 140, '**Step-up approval (CIBA)**', group='ciba')
-tag_after(1274, 140, '**Shared signals (CAEP)**', group='caep')
 box(750, 247, 250, 95, ['**Agent Registry**', 'Payments Assistant · owner', 'ACTIVE / SUSPENDED',
                         'agent’s own token (actor)'], line=BLUE, name='agent registry', eid='registry')
 box(1012, 247, 250, 95, ['**Token exchange** (on-behalf-of)',
                          'employee token + agent token → one token: sub = employee, act = agent · no impersonation',
-                         '• [[bound to the MCP server’s key (DPoP)]]'], line=BLUE, name='token exchange', eid='exchange')
+                         '• bound to the MCP server’s key (DPoP)'], line=BLUE, name='token exchange', eid='exchange')
 box(1274, 247, 250, 95, ['**Per-action tokens** (RAR)',
                          '__authorization_details__: exactly which database login this action may get',
-                         '• [[+ amount ceiling, payee and account]]', '• [[lives 60 seconds or less]]'],
+                         '• amount ceiling, payee and account', '• lives 60 seconds or less'],
     line=BLUE, name='rar', eid='rar')
 
 # ---- bank environment ------------------------------------------------------------
 box(750, 395, 228, 150, ['**Banking tools MCP server**', '• checks the agent is live (Agent Identity)',
                          '• exchanges the employee token', '• one RAR token per action', '• no stored secrets',
-                         '• [[own workload identity (mTLS)]]', '• [[egress allow-list; never logs tokens]]',
-                         '• [[acts on CAEP revocations]]'], line=NAVY, name='mcp server', eid='mcp')
+                         '• own workload identity (mTLS)', '• egress allow-list; never logs tokens',
+                         '• acts on CAEP revocations'], line=NAVY, name='mcp server', eid='mcp')
 box(750, 560, 228, 46, ['**Activity feed → SIEM / SOAR**', 'employee · agent · token · decision'],
     line=NAVY, name='activity feed', eid='feed')
 box(750, 858, 228, 64, ['**Payments database**', 'accounts · payment_requests'], kind='can', fill='E8F5E9',
@@ -438,26 +417,24 @@ box(750, 858, 228, 64, ['**Payments database**', 'accounts · payment_requests']
 box(1005, 610, 178, 150, ['**Payments hub**', 'the only path that writes payments', '• fraud scoring',
                           '• sanctions screening', '• amount limits', '• maker-checker (dual control)',
                           '• acts on CAEP revocations'], line=NAVY, name='payments hub', eid='hub', group='hub')
-tag_after(1005, 610, '**Payments hub**', group='hub')
-kill(1005, 770, 178, 36, 'Kill switch 3: freeze the agent’s pending payments', new=True, eid='ks3')
+kill(1005, 770, 178, 36, 'Kill switch 3: freeze the agent’s pending payments', eid='ks3')
 
 box(1205, 424, 315, 56, ['**Trust profile** · Agent Identity issuer + JWKS · user = sub · agent = act.sub · RAR required',
-                         '• [[acts on CAEP revocations at once]]'], line=GOLD, name='trust profile', eid='trust')
+                         '• acts on CAEP revocations at once'], line=GOLD, name='trust profile', eid='trust')
 box(1205, 490, 152, 86, ['**Entities**', 'employees by group, agent', 'aliases = Agent Identity IDs'], line=GOLD,
     name='entities', eid='entities')
 box(1368, 490, 152, 86, ['**Agent registry** · ceiling', '__payments-ceiling__: view, initiate', '**never cancel**'],
     line=GOLD, name='ceiling', eid='ceiling')
 box(1205, 586, 315, 56, ['**Decision per request**', 'employee’s policy ∩ agent’s ceiling ∩ token’s RAR',
-                         '• [[online revocation check for high-risk actions]]'], fill='FFF6DB', line=GOLD,
+                         '• online revocation check for high-risk actions'], fill='FFF6DB', line=GOLD,
     name='decision', eid='decision')
-box(1205, 660, 152, 76, ['**Database engine**', '2-minute DB users', '[[view only; payments go through the hub]]'],
+box(1205, 660, 152, 76, ['**Database engine**', '2-minute DB users', 'view only; payments go through the hub'],
     line=GOLD, name='database engine', eid='dbengine')
 box(1368, 660, 152, 66, ['**Audit log**', 'employee · agent · Agent Identity txn'], line=GOLD, name='audit log',
     eid='audit')
 kill(1368, 734, 152, 36, 'Kill switch 2: disable the agent’s entity', eid='ks2')
 box(1368, 780, 152, 70, ['**Vault resilience**', '3-node HA cluster', 'DR replica in region B', 'HSM auto-unseal'],
     fill='F1F8F1', line=GREEN, name='vault resilience', eid='vaultHA', group='vaultHA')
-tag_after(1368, 780, '**Vault resilience**', group='vaultHA')
 
 # ---- bottom row ------------------------------------------------------------------
 BOTTOM = [
@@ -491,7 +468,7 @@ for key, x, w, items, colour in BOTTOM:
         box(x, 982 + k * 70, w, 62, [title, body], line=colour, name=re.sub(r'\*', '', title), eid=f'{key}{k + 1}',
             group=key)
 
-# ---- flows (v1 steps, renumbered where v2 adds one) -------------------------------
+# ---- flows: one request, steps 1 to 8 ---------------------------------------------
 FLOW_IDP, FLOW_AGENT, FLOW_VERIFY = PURPLE, SLATE, BLUE
 arrow([(110, 178), (205, 178)], FLOW_IDP, eid='a1a', group='a1')                               # 1. sign in
 arrow([(345, 178), (385, 178)], FLOW_IDP, eid='a1b', group='a1')
@@ -539,7 +516,7 @@ label(1281, 825, 'creates user', 'lCreate')
 label(1281, 651, 'allowed', 'lAllow')
 label(565, 300, 'Agent Identity checks the IdP’s signatures (JWKS)', 'ljw1')
 
-# ---- markers: review notes 1-8 and attacks A-D ---------------------------------
+# ---- markers: design choices 1-8 and attacks A-D -------------------------------
 for n, x, y, eid in [(1, 946, 181, 'n1a'), (1, 1511, 771, 'n1b'), (1, 1515, 958, 'n1c'), (2, 1515, 131, 'n2'),
                      (3, 952, 399, 'n3'), (4, 1515, 238, 'n4a'), (4, 1174, 601, 'n4b'), (5, 666, 129, 'n5'),
                      (6, 666, 471, 'n6'), (7, 790, 958, 'n7'), (8, 1522, 14, 'n8a'), (8, 336, 118, 'n8b')]:
@@ -547,28 +524,29 @@ for n, x, y, eid in [(1, 946, 181, 'n1a'), (1, 1511, 771, 'n1b'), (1, 1515, 958,
 for letter, x, y in [('A', 72, 928), ('B', 179, 758), ('C', 126, 699), ('D', 179, 863)]:
     attack(letter, x, y, eid=f'atk{letter}')
 
-# ---- right panel: title, review notes, attacks, legend, sources -----------------
+# ---- right panel: title, design choices, attacks, legend, sources --------------
 RX, RW = 1555, 355
-text(RX, 10, RW, 30, ['**IBM Agentic Runtime Security — v2**'], size=15, eid='rTitle', group='rhead')
-text(RX, 40, RW, 50, ['Target reference architecture: v1’s agent pattern, made resilient and extended to the '
-                      'whole estate, tested against four real attacks.'], color=SLATE, eid='rSub', group='rhead')
+text(RX, 10, RW, 30, ['**IBM Agentic Runtime Security**'], size=15, eid='rTitle', group='rhead')
+text(RX, 40, RW, 50, ['Target architecture for AI agents at the bank: resilient, controlled per transaction, '
+                      'extended to the whole estate and tested against four real attacks.'], color=SLATE, eid='rSub', group='rhead')
 
-REVIEW = [
-    '**No HA or DR shown** for Agent Identity and Vault, which sit on every action’s path → active-active in '
-    'two regions, a Vault DR replica, fail-closed behaviour, quarterly drills.',
-    '**Offline token checks:** kill switch 1 (suspend the agent) left issued tokens valid → tokens live 60 s or '
+DESIGN = [
+    '**Resilient core:** Agent Identity and Vault sit on every action’s path → active-active in two regions, '
+    'a Vault DR replica, fail-closed behaviour, quarterly drills.',
+    '**Revocation at once:** suspending an agent also stops the tokens it already holds → tokens live 60 s or '
     'less, CAEP pushes revocation, Vault checks online for high-risk actions.',
-    '**The MCP server holds employee tokens** in transit → its own workload identity (mTLS), isolation, egress '
-    'allow-list, no token logging.',
-    '**Authorization by role, not by transaction;** the agent wrote payments to the database → RAR limits (amount, '
-    'payee, account), CIBA approval, a payments hub with fraud, sanctions and maker-checker, kill switch 3.',
-    '**Intent gap:** a stolen session or an injected prompt passed every check → passkeys, device-bound tokens '
-    '(DPoP), revocation on risk (CAEP), injection and data-loss filters, agent behaviour baselines.',
-    '**Gateway and lifecycle were optional** (dashed) → both required in a bank.',
-    '**No admin plane:** who changes ceilings, Vault policies or Agent Identity settings? → PAM, just-in-time '
-    'rights, four-eyes change control, sealed break-glass accounts.',
-    '**Only the agent path was modelled** → ISPM and ITDR over the edge, pre-production, vendor accounts and both '
-    'directories; suppliers and data disclosure designed in.',
+    '**Hardened MCP server:** it holds employee tokens in transit → its own workload identity (mTLS), isolation, '
+    'egress allow-list, no token logging.',
+    '**Authorization per transaction, not per role** → RAR limits (amount, payee, account), CIBA approval, and a '
+    'payments hub, the only writer, with fraud, sanctions, maker-checker and kill switch 3.',
+    '**Intent gap closed:** a stolen session or an injected prompt cannot pass on identity alone → passkeys, '
+    'device-bound tokens (DPoP), revocation on risk (CAEP), injection and data-loss filters, agent baselines.',
+    '**Gateway and lifecycle required:** every tool call passes the MCP gateway; every agent is evaluated, '
+    'sandboxed and can be stopped.',
+    '**Governed admin plane:** changes to ceilings, Vault policies or Agent Identity settings → PAM, '
+    'just-in-time rights, four-eyes change control, sealed break-glass accounts.',
+    '**The whole estate, not just the agent path:** ISPM and ITDR over the edge, pre-production, vendor accounts '
+    'and both directories; suppliers and data disclosure designed in.',
 ]
 ATTACKS = [
     ('A', '**Bell, Nov 2026** — an “agentic” attacker reached a pre-production system; entry point not disclosed → '
@@ -609,29 +587,27 @@ def panel(y, title, entries, marker, key):
     return y + 3
 
 
-y = panel(112, 'Review of v1: what v2 changes', list(enumerate(REVIEW, 1)), note, 'rv')
+y = panel(112, 'Eight design choices, marked on the diagram', list(enumerate(DESIGN, 1)), note, 'rv')
 y = panel(y + 12, 'Real attacks this design answers', ATTACKS, attack, 'ra')
 
 legend_top = y + 12
-box(RX, legend_top, RW, 190, ['**Legend**'], adj=0.04, fill=WHITE, line=GREY, size=10.5, inset=(10, 7, 10, 2.7),
+box(RX, legend_top, RW, 152, ['**Legend**'], adj=0.04, fill=WHITE, line=GREY, size=10.5, inset=(10, 7, 10, 2.7),
     check=False, name='legend', eid='lg', group='lg')
 ly = legend_top + 30
-text(RX + 12, ly, RW - 24, 16, ['Solid boxes with no tag: kept from v1 (built and demoed in the lab)'], size=8.3,
-     group='lg')
-new_tag(RX + 12, ly + 21, group='lg')
-text(RX + 50, ly + 20, RW - 60, 16, ['layer or box added in v2'], size=8.3, group='lg')
-text(RX + 12, ly + 40, RW - 24, 16, ['[[Blue text]]: added to a box v1 already had'], size=8.3, group='lg')
-note('1', RX + 12, ly + 59, group='lg')
-text(RX + 36, ly + 60, RW - 46, 16, ['review note (list above)'], size=8.3, group='lg')
-attack('A', RX + 12, ly + 81, group='lg')
-arrow([(RX + 36, ly + 90), (RX + 66, ly + 90)], RED, dash=True, group='lg')
-text(RX + 74, ly + 82, RW - 84, 16, ['real attack, stopped where it lands'], size=8.3, group='lg')
-arrow([(RX + 12, ly + 111), (RX + 42, ly + 111)], GREY, lw=1.125, dash=True, end='arrow', group='lg')
-text(RX + 50, ly + 103, RW - 60, 16, ['trust: public keys (JWKS)'], size=8.3, group='lg')
-text(RX + 12, ly + 123, RW - 24, 16, ['Red boxes: kill switches 0–3 · green boxes: resilience'], size=8.3, group='lg')
-text(RX + 12, ly + 141, RW - 24, 16, ['Purple band: ISPM + ITDR over the whole estate'], size=8.3, group='lg')
+arrow([(RX + 12, ly + 8), (RX + 42, ly + 8)], SLATE, eid='lgFlow', group='lg')
+text(RX + 50, ly, RW - 60, 16, ['one request, in numbered steps 1 to 8'], size=8.3, group='lg')
+note('1', RX + 12, ly + 19, group='lg')
+text(RX + 36, ly + 20, RW - 46, 16, ['design choice (list above)'], size=8.3, group='lg')
+attack('A', RX + 12, ly + 41, group='lg')
+arrow([(RX + 36, ly + 50), (RX + 66, ly + 50)], RED, dash=True, eid='lgAttack', group='lg')
+text(RX + 74, ly + 42, RW - 84, 16, ['real attack, stopped where it lands'], size=8.3, group='lg')
+arrow([(RX + 12, ly + 71), (RX + 42, ly + 71)], GREY, lw=1.125, dash=True, end='arrow', eid='lgTrust',
+      group='lg')
+text(RX + 50, ly + 63, RW - 60, 16, ['trust: public keys (JWKS)'], size=8.3, group='lg')
+text(RX + 12, ly + 83, RW - 24, 16, ['Red boxes: kill switches 0–3 · green boxes: resilience'], size=8.3, group='lg')
+text(RX + 12, ly + 101, RW - 24, 16, ['Purple band: ISPM + ITDR over the whole estate'], size=8.3, group='lg')
 
-std_top = legend_top + 200
+std_top = legend_top + 162
 box(RX, std_top, RW, 92, [
     '**Standards:** RFC 8693 token exchange · RFC 9396 RAR · RFC 9449 DPoP · OpenID CIBA · OpenID Shared '
     'Signals (CAEP) · FIDO2 passkeys · NIST SP 800-63-4 · OWASP Top 10 for LLM apps',
@@ -644,19 +620,19 @@ text(RX, std_top + 102, RW, 44, [
     eid='src')
 print(f'right panel ends at {std_top + 146:.0f}px of {H}')
 
-NOTES = """How to read this slide. v2 keeps v1’s agent pattern and its visual language: the employee signs in, \
+NOTES = """How to read this slide. One request runs from left to right: the employee signs in, \
 chats with the Payments Assistant, the agent calls a tool through the MCP gateway, the MCP server gets the agent’s \
 token, exchanges the employee’s token (sub = employee, act = agent) and gets a per-action RAR token, then asks Vault \
 for a two-minute database login.
 
-What v2 adds, by step: 1. sign-in is passkey-only through the remote-access gateway. 2. chat crosses the same edge. \
-3. the gateway is required and filters prompt injection. 4a-4c. tokens are bound to the MCP server’s key (DPoP) and the \
+The request, step by step: 1. sign-in is passkey-only through the remote-access gateway. 2. chat crosses the same \
+edge. 3. the MCP gateway is required and filters prompt injection. 4a-4c. tokens are bound to the MCP server’s key (DPoP) and the \
 RAR token carries an amount ceiling, payee and account. 5. high-risk actions need the employee’s approval on their own \
-phone (CIBA). 6. Vault decides as before and checks revocation online for high-risk actions. 7a. the agent reads with \
+phone (CIBA). 6. Vault decides and checks revocation online for high-risk actions. 7a. the agent reads with \
 a view-only two-minute user; 7b. it initiates payments through the payments hub. 8. only the hub writes payments, after \
 fraud scoring, sanctions screening and maker-checker.
 
-Amber numbers are the review notes in the right-hand panel; each sits on the component that answers it. Red letters \
+Amber numbers are the design choices in the right-hand panel; each sits on the component that delivers it. Red letters \
 trace four real attacks to the control that stops them: A Bell (pre-production), B Swiss NCSC (internet edge), \
 C Chain IQ (supplier), D Revolut (disclosure of customer data to fake police).
 
@@ -672,17 +648,17 @@ News, Security Affairs and The Next Web; CNN, Tech Monitor and CPO Magazine (Cha
 Swiss Observer (Revolut)."""
 slide.notes_slide.notes_text_frame.text = NOTES
 
-out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).with_name('agentic-runtime-security-v2.pptx')
+out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).with_name('agentic-runtime-security-target-architecture.pptx')
 prs.save(out)
 print(f'wrote {out}')
 
 # The same diagram as data, for the walkthrough page and its film.
 import json  # noqa: E402
 
-DATA = Path(__file__).resolve().parents[2] / 'demo' / 'agentic_runtime_v2_data.js'
-DATA.write_text('// Generated by docs/architecture/build_v2_diagram.py: the v2 diagram, element by element,\n'
+DATA = Path(__file__).resolve().parents[2] / 'demo' / 'agentic_runtime_target_data.js'
+DATA.write_text('// Generated by docs/architecture/build_target_architecture.py: the diagram, element by element,\n'
                 '// in px on its 1920 x 1200 canvas. Do not edit by hand.\n'
-                f'window.V2 = {json.dumps({"w": W, "h": H, "els": ELEMENTS}, ensure_ascii=False, separators=(",", ":"))};\n')
+                f'window.TARGET_ARCH = {json.dumps({"w": W, "h": H, "els": ELEMENTS}, ensure_ascii=False, separators=(",", ":"))};\n')
 print(f'wrote {DATA} ({len(ELEMENTS)} elements)')
 for w in WARNINGS:
     print('fit:', w)
