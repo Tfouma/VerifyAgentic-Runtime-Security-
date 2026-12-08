@@ -1,2 +1,6 @@
 __pycache__/
 *.pyc
+video/out/*.wav
+video/out/still-*.png
+video/out/contact*.png
+video/out/timeline.json

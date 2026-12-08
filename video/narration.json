@@ -1,0 +1,51 @@
+[
+  {"scene": "title", "lines": [
+    {"text": "Every API call, tied to a person."},
+    {"text": "This is IBM API Connect, integrated with IBM Verify."}
+  ]},
+  {"scene": "problem", "lines": [
+    {"text": "Most API programs start with API keys."},
+    {"text": "A developer signs up on the portal, gets a key, and builds an app."},
+    {"text": "But a key identifies an application, never the person using it."},
+    {"text": "Anyone who copies it gets the same access."},
+    {"text": "And it keeps working after that person leaves."}
+  ]},
+  {"scene": "keyonly", "lines": [
+    {"text": "Meet a fictional Canadian insurer. Ten requests reach the same API Connect gateway."},
+    {"text": "Three are everyday work. Seven are abuse: a leaked key, a former employee, an insider, a phished password, and a hijacked AI agent."},
+    {"text": "With API keys only, every one of them gets through."},
+    {"text": "19 customer records exposed.", "say": "Nineteen customer records exposed."},
+    {"text": "$35,300 CAD paid out.", "say": "Thirty-five thousand, three hundred Canadian dollars, paid out."},
+    {"text": "And not one call can be traced to a person."}
+  ]},
+  {"scene": "arch", "lines": [
+    {"text": "Now connect IBM Verify."},
+    {"text": "Verify signs people in, with adaptive multi-factor authentication, and reads role, region and employment status from Active Directory.", "say": "Verify signs people in, with adaptive multi-factor authentication, and reads role, region, and employment status from Active Directory."},
+    {"text": "On every call, the gateway checks the Verify token: is it active, and was it issued to this app?"},
+    {"text": "Does the role allow the operation? Do the attributes allow this record, and this amount?"}
+  ]},
+  {"scene": "verify", "lines": [
+    {"text": "Same ten requests."},
+    {"text": "The leaked key, on its own, is refused."},
+    {"text": "The leaver's session dies the moment HR disables him in Active Directory.", "say": "The leaver's session dies the moment H.R. disables him in Active Directory."},
+    {"text": "The bulk export is outside the employee's role."},
+    {"text": "The cross-border record and the oversized refund fail on attributes."},
+    {"text": "The phisher never gets past multi-factor."},
+    {"text": "And the hijacked AI agent holds only the narrow access its user delegated."},
+    {"text": "Seven of seven stopped. Zero records. Zero dollars."},
+    {"text": "The three legitimate requests still go through, each one logged with a name."}
+  ]},
+  {"scene": "values", "lines": [
+    {"text": "That is the value of the integration."},
+    {"text": "A stolen key is no longer enough."},
+    {"text": "Offboarding reaches every API."},
+    {"text": "Role and attribute rules live in one place, not in every backend."},
+    {"text": "Risky sign-ins are challenged."},
+    {"text": "AI agents act with delegated, auditable authority."},
+    {"text": "And your portal, plans and developer workflow stay as they are.", "say": "And your portal, plans, and developer workflow stay as they are."}
+  ]},
+  {"scene": "close", "lines": [
+    {"text": "Start small: a proof of value on your top three APIs, with your own Active Directory."},
+    {"text": "The key says which app. Verify says who, and whether they may."}
+  ]}
+]

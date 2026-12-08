@@ -1,0 +1,304 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>API Connect + Verify film</title>
+<!--
+  A 1920x1080 "film" drawn as a pure function of time: window.render(t).
+  video/render.js steps t frame by frame and pipes screenshots to ffmpeg, so
+  every frame is exact and the picture stays in sync with the narration.
+  For a quick look in a browser: open this file and add ?t=60 to the URL
+  after running `python3 -m video.build_audio` (it reads out/timeline.json
+  only when render.js injects it; standalone it shows a static frame).
+-->
+<style>
+:root{--bg:#121619;--panel:#1b1f23;--panel2:#22272c;--line:#3a4047;--ink:#f4f4f4;--dim:#a8adb3;--faint:#6f767d;
+--blue:#4589ff;--blue-bg:#0b2a66;--red:#fa4d56;--red-bg:#4b1216;--green:#42be65;--green-bg:#0e3a1d}
+*{box-sizing:border-box;margin:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:var(--bg);color:var(--ink);font-family:Inter,"IBM Plex Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.scene{position:absolute;inset:0 0 150px 0;padding:96px 120px 0;opacity:0}
+.chap{position:absolute;top:36px;left:120px;right:120px;display:flex;gap:28px;font-size:20px;color:var(--faint);z-index:5}
+.chap span{padding-bottom:8px;border-bottom:3px solid transparent}
+.chap span.on{color:var(--ink);border-color:var(--blue)}
+.brand{position:absolute;top:34px;right:120px;font-size:20px;color:var(--dim);z-index:5}
+.cap{position:absolute;left:0;right:0;bottom:0;height:150px;display:flex;align-items:center;justify-content:center;padding:0 200px;background:linear-gradient(transparent,rgba(0,0,0,.55) 40%)}
+.cap p{font-size:38px;line-height:1.25;text-align:center;font-weight:500;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+h1{font-size:112px;line-height:1.02;letter-spacing:-.03em;font-weight:700}
+h2{font-size:64px;line-height:1.05;letter-spacing:-.02em;font-weight:700}
+.sub{font-size:40px;color:var(--dim);margin-top:28px}
+.tag{display:inline-block;font-size:26px;font-weight:600;padding:8px 18px;border-radius:4px}
+.tag.red{background:var(--red-bg);color:var(--red)}.tag.blue{background:var(--blue-bg);color:#a6c8ff}
+/* title */
+#s-title{display:flex;flex-direction:column;justify-content:center;padding-top:0}
+#s-title .bar{width:160px;height:10px;background:var(--blue);margin-bottom:48px}
+#s-title .pair{display:flex;gap:22px;margin-top:56px;font-size:34px;font-weight:600}
+#s-title .pair div{padding:16px 26px;border:2px solid var(--line);border-radius:6px}
+#s-title .pair .plus{border:0;padding:16px 0;color:var(--faint)}
+/* problem */
+.flow{display:flex;align-items:center;gap:18px;margin-top:56px}
+.flow .n{font-size:28px;font-weight:600;padding:20px 26px;border:2px solid var(--line);border-radius:6px;background:var(--panel)}
+.flow .n.key{border-color:#f1c21b;color:#f1c21b}
+.flow .ar{font-size:34px;color:var(--faint)}
+.probgrid{display:grid;grid-template-columns:560px 1fr;gap:70px;margin-top:70px;align-items:center}
+.facts{display:flex;flex-direction:column;gap:26px}
+.fact{font-size:44px;font-weight:600;line-height:1.15;padding:22px 30px;border-left:8px solid var(--red);background:var(--panel)}
+.fact small{display:block;font-size:26px;font-weight:400;color:var(--dim);margin-top:6px}
+/* request runs */
+.run{display:grid;grid-template-columns:1fr 600px;gap:60px;margin-top:40px}
+.rows{display:flex;flex-direction:column;gap:8px}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) 110px 250px;align-items:center;gap:14px;background:var(--panel);padding:10px 18px;border-radius:5px;height:62px}
+.row .i{font-size:22px;color:var(--faint);font-weight:600}
+.row .t{font-size:27px;font-weight:600;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .t small{font-size:19px;color:var(--dim);font-weight:400;margin-left:12px}
+.row .k{font-size:20px;font-weight:600;text-align:center;padding:5px 0;border-radius:4px}
+.row .k.work{color:var(--green);background:var(--green-bg)}.row .k.abuse{color:var(--red);background:var(--red-bg)}
+.row .r{font-size:22px;font-weight:600;padding:7px 12px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r.ok{background:var(--green-bg);color:var(--green)}.r.harm{background:var(--red-bg);color:var(--red)}.r.stop{background:var(--blue-bg);color:#a6c8ff}
+.row.hot{outline:3px solid var(--blue)}
+.counters{display:grid;grid-template-columns:1fr;gap:16px}
+.ctr{background:var(--panel);padding:20px 30px;border-radius:6px;border-left:8px solid var(--line)}
+.ctr b{display:block;font-size:84px;line-height:1;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.ctr span{font-size:26px;color:var(--dim)}
+.ctr.bad{border-color:var(--red)}.ctr.bad b{color:var(--red)}
+.ctr.good{border-color:var(--green)}.ctr.good b{color:var(--green)}
+.ctr.hot{background:var(--panel2)}
+.runhead{display:flex;align-items:center;gap:24px}
+.runhead h2{font-size:56px}
+/* architecture */
+#arch{position:relative;height:760px;margin-top:10px}
+.box{position:absolute;border:2px solid var(--line);background:var(--panel);border-radius:6px;padding:16px 20px;font-size:30px;font-weight:600}
+.box small{display:block;font-size:21px;color:var(--dim);font-weight:400;margin-top:4px}
+.box.verify{border-color:var(--blue);border-width:4px}
+.gwbox{padding:0}
+.gwbox .h{padding:16px 22px;border-bottom:2px solid var(--line);font-size:30px}
+.chk{display:flex;justify-content:space-between;padding:11px 22px;font-size:25px;font-weight:500;color:var(--faint)}
+.chk.on{color:var(--ink)}.chk.on i{color:var(--green)}
+.chk i{font-style:normal;font-weight:700}
+svg.wires{position:absolute;inset:0;overflow:visible}
+svg.wires text{font:500 22px Inter,sans-serif;fill:var(--dim)}
+/* values */
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin-top:54px}
+.tile{background:var(--panel);border-top:8px solid var(--blue);padding:30px 32px;height:300px}
+.tile .num{font-size:24px;color:#a6c8ff;font-weight:600}
+.tile h3{font-size:44px;line-height:1.08;letter-spacing:-.01em;margin-top:14px}
+.tile p{font-size:26px;color:var(--dim);margin-top:16px;line-height:1.3}
+/* close */
+#s-close{display:flex;flex-direction:column;justify-content:center;padding-top:0}
+.cta{display:flex;gap:20px;margin-top:60px}
+.cta div{font-size:32px;font-weight:600;padding:22px 30px;background:var(--panel);border-left:8px solid var(--blue)}
+.fine{font-size:22px;color:var(--faint);margin-top:60px}
+</style>
+
+<div class="chap" id="chap"></div>
+<div class="brand">IBM API Connect + IBM Verify</div>
+
+<section class="scene" id="s-title">
+  <div class="bar"></div>
+  <h1>Every API call,<br>tied to a person.</h1>
+  <div class="pair"><div>IBM API Connect</div><div class="plus">+</div><div>IBM Verify</div><div class="plus">+</div><div>Active Directory</div></div>
+  <p class="sub">A 2-minute demo · fictional company, people and amounts</p>
+</section>
+
+<section class="scene" id="s-problem">
+  <h2>Most API programs start with a key.</h2>
+  <div class="flow" id="flow"></div>
+  <div class="probgrid">
+    <svg viewBox="0 0 560 400" width="560" height="400" id="keyart"></svg>
+    <div class="facts" id="facts"></div>
+  </div>
+</section>
+
+<section class="scene" id="s-keyonly">
+  <div class="runhead"><span class="tag red">API key only</span><h2>Ten requests, one gateway</h2></div>
+  <div class="run"><div class="rows" id="rows-key"></div><div class="counters" id="ctr-key"></div></div>
+</section>
+
+<section class="scene" id="s-arch">
+  <div class="runhead"><span class="tag blue">Integrate IBM Verify</span><h2>One token, checked on every call</h2></div>
+  <div id="arch"></div>
+</section>
+
+<section class="scene" id="s-verify">
+  <div class="runhead"><span class="tag blue">API Connect + IBM Verify</span><h2>Same ten requests</h2></div>
+  <div class="run"><div class="rows" id="rows-ver"></div><div class="counters" id="ctr-ver"></div></div>
+</section>
+
+<section class="scene" id="s-values">
+  <h2>The value of integrating API Connect with IBM Verify</h2>
+  <div class="tiles" id="tiles"></div>
+</section>
+
+<section class="scene" id="s-close">
+  <div class="bar" style="width:160px;height:10px;background:var(--blue);margin-bottom:48px"></div>
+  <h1>The key says which app.<br>Verify says who, and<br>whether they may.</h1>
+  <div class="cta"><div>Proof of value: your top 3 APIs</div><div>Your Active Directory</div><div>Your API Connect gateway</div></div>
+  <p class="fine">Fictional company, people, keys and amounts, simulated with the open demo kit. Confirm product capabilities with your IBM team.</p>
+</section>
+
+<div class="cap"><p id="cap"></p></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = x => { x = clamp(x); return 1 - (1 - x) ** 3; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let TL = null, S = {}, CUR = 'CAD';
+const money = n => '$' + Math.round(n).toLocaleString('en-CA');
+
+const CHAPTERS = [['problem','The problem'],['keyonly','API key only'],['arch','Add IBM Verify'],['verify','The result'],['values','The value']];
+const SHORT = {'Verify token introspection':'token check','Verify adaptive access':'adaptive MFA','Scope (RBAC)':'RBAC role','Attributes (ABAC)':'ABAC rule','Delegated scope (agent)':'agent scope'};
+const VALUES = [
+  ['A stolen key is no longer enough', 'A request needs a Verify token issued to a person, not just the key.'],
+  ['Offboarding reaches every API', 'Disable someone in Active Directory and their next API call is refused.'],
+  ['RBAC and ABAC in one place', 'Role grants the operation; attributes grant the record and the amount.'],
+  ['Risky sign-ins are challenged', 'Adaptive MFA stops a phished password before any token exists.'],
+  ['AI agents with delegated authority', 'Token exchange: an agent never holds more than its user.'],
+  ['No change for developers', 'Same portal, plans and keys, plus an audit trail with names.'],
+];
+
+function rowsHTML(steps) {
+  return steps.map((s, i) => `<div class="row" data-i="${i}"><span class="i">${i + 1}</span><span class="t">${esc(s.title)}<small>${esc(s.actor)}</small></span><span class="k ${s.legit ? 'work' : 'abuse'}">${s.legit ? 'work' : 'abuse'}</span><span class="r"></span></div>`).join('');
+}
+function result(s, mode) {
+  if (s.allowed && s.legit) return ['ok', `${s.status} · served`];
+  if (s.allowed) return ['harm', `${s.status} · ` + (s.rows ? `${s.rows} record${s.rows > 1 ? 's' : ''}` : money(s.amount))];
+  return ['stop', `${s.status} · ${SHORT[s.control] || s.control}`];
+}
+function ctrHTML(id) {
+  return ['stopped','records','money','traced'].map(k => `<div class="ctr" id="${id}-${k}"><b></b><span></span></div>`).join('');
+}
+
+window.init = tl => {
+  TL = tl; CUR = tl.currency || 'CAD';
+  TL.scenes.forEach(s => S[s.scene] = s);
+  $('chap').innerHTML = CHAPTERS.map(([k, l], i) => `<span data-k="${k}">${i + 1}  ${l}</span>`).join('');
+  $('flow').innerHTML = ['Developer','Developer Portal','API key','App','API Connect gateway','Backends'].map((n, i) => (i ? '<span class="ar">→</span>' : '') + `<span class="n ${n === 'API key' ? 'key' : ''}" data-i="${i}">${n}</span>`).join('');
+  $('facts').innerHTML = [['Names an app, not a person','The gateway never learns who is calling.'],['Anyone who copies it gets in','A key in a Git repo is a key for everyone.'],['Outlives the people who use it','Leavers keep access until someone rotates it.']].map(([a, b], i) => `<div class="fact" data-i="${i}">${a}<small>${b}</small></div>`).join('');
+  $('keyart').innerHTML = keyArt();
+  $('rows-key').innerHTML = rowsHTML(tl.sim.apikey.steps);
+  $('rows-ver').innerHTML = rowsHTML(tl.sim.verify.steps);
+  $('ctr-key').innerHTML = ctrHTML('ck');
+  $('ctr-ver').innerHTML = ctrHTML('cv');
+  $('arch').innerHTML = archHTML();
+  $('tiles').innerHTML = VALUES.map(([h, p], i) => `<div class="tile" data-i="${i}"><div class="num">0${i + 1}</div><h3>${h}</h3><p>${p}</p></div>`).join('');
+};
+
+function keyArt() {
+  const key = (x, y, s, c, o) => `<g transform="translate(${x},${y}) scale(${s})" opacity="${o}"><circle cx="60" cy="60" r="46" fill="none" stroke="${c}" stroke-width="18"/><rect x="100" y="51" width="170" height="18" fill="${c}"/><rect x="220" y="69" width="18" height="34" fill="${c}"/><rect x="250" y="69" width="18" height="24" fill="${c}"/></g>`;
+  return `<g id="k0">${key(110, 100, 1.2, '#f1c21b', 1)}</g>
+    <g id="kc">${key(20, 20, .55, '#fa4d56', 1)}${key(330, 30, .55, '#fa4d56', 1)}${key(330, 260, .55, '#fa4d56', 1)}${key(20, 270, .55, '#fa4d56', 1)}</g>
+    <text x="280" y="392" text-anchor="middle" font-size="26" fill="#a8adb3" font-family="Inter">X-IBM-Client-Id: claims-portal-7f3a</text>`;
+}
+
+function archHTML() {
+  return `<svg class="wires" width="1680" height="760" id="wires">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#6f767d"/></marker></defs>
+      <g id="w-main" stroke="#6f767d" stroke-width="3" fill="none" marker-end="url(#ah)">
+        <path d="M250,260 H330"/><path d="M560,260 H700"/><path d="M1150,260 H1230"/><path d="M1490,260 H1530"/>
+      </g>
+      <text x="630" y="240" text-anchor="middle">key + token</text>
+      <g id="w-signin" opacity="0"><path d="M445,300 V560 H560" stroke="#4589ff" stroke-width="4" fill="none" marker-end="url(#ah)"/><text x="460" y="520">sign in + adaptive MFA</text></g>
+      <g id="w-ad" opacity="0"><path d="M1230,610 H960" stroke="#4589ff" stroke-width="4" fill="none" marker-end="url(#ah)"/><text x="1095" y="595" text-anchor="middle">role · region · status</text></g>
+      <g id="w-intro" opacity="0"><path d="M820,520 V560" stroke="#4589ff" stroke-width="4" fill="none" marker-end="url(#ah)"/><text x="836" y="548">introspect</text></g>
+    </svg>
+    <div class="box" style="left:0;top:220px;width:250px">Employee<small>or AI agent</small></div>
+    <div class="box" style="left:330px;top:220px;width:230px">Claims app<small>client ID = API key</small></div>
+    <div class="box gwbox" style="left:700px;top:120px;width:450px"><div class="h">API Connect gateway</div>
+      ${['API key + plan','Token active (Verify)','Token issued to this app','Role allows it (RBAC)','Attributes allow it (ABAC)','Person forwarded downstream'].map((c, i) => `<div class="chk" data-i="${i}"><span>${c}</span><i>✓</i></div>`).join('')}</div>
+    <div class="box" style="left:1230px;top:220px;width:260px">webMethods<small>integration flows</small></div>
+    <div class="box" style="left:1530px;top:220px;width:150px">CRM<small>payments</small></div>
+    <div class="box verify" id="b-verify" style="left:560px;top:560px;width:400px;opacity:.15">IBM Verify<small>tokens · MFA · RBAC · ABAC · lifecycle</small></div>
+    <div class="box" id="b-ad" style="left:1230px;top:560px;width:330px;opacity:.15">Active Directory<small>source of people</small></div>`;
+}
+
+const line = (sc, i) => S[sc].lines[Math.min(i, S[sc].lines.length - 1)];
+const lt = (sc, i) => line(sc, i).start;            // absolute start time of line i
+const after = (t, sc, i, d = .45) => ease((t - lt(sc, i)) / d);
+const spread = (t, sc, i, k, n) => { const L = line(sc, i), a = L.start + (L.end - L.start) * k / n; return ease((t - a) / .35); };
+
+function counters(prefix, t, mode, reveal) {
+  const m = TL.sim[mode].summary, bad = mode === 'apikey';
+  const set = (k, val, label, cls, hot) => { const el = $(`${prefix}-${k}`); el.querySelector('b').textContent = val; el.querySelector('span').textContent = label; el.className = 'ctr ' + cls + (hot ? ' hot' : ''); };
+  const r = reveal(t);
+  set('stopped', r.stopped ? `${m.attacks_stopped} of ${m.attacks_total}` : '–', 'abuse attempts stopped', r.stopped ? (bad ? 'bad' : 'good') : '', r.hotStop);
+  set('records', Math.round(m.records_exposed * r.records), 'customer records exposed', r.records ? (bad ? 'bad' : 'good') : '', r.hotRec);
+  set('money', money(m.money_moved * r.money), CUR + ' paid out by abuse', r.money ? (bad ? 'bad' : 'good') : '', r.hotMoney);
+  set('traced', r.traced ? `${m.traced_to_person} of ${m.allowed_calls}` : '–', 'allowed calls traced to a person', r.traced ? (bad ? 'bad' : 'good') : '', r.hotTr);
+}
+
+window.render = t => {
+  if (!TL) return;
+  // scene visibility
+  TL.scenes.forEach(sc => {
+    const el = $('s-' + sc.scene), a = ease((t - sc.start) / .6), b = ease((sc.end - t) / .5);
+    const o = Math.min(a, b);
+    el.style.opacity = o; el.style.transform = `translateY(${(1 - a) * 24}px)`;
+  });
+  const now = TL.scenes.find(s => t >= s.start && t < s.end) || TL.scenes[TL.scenes.length - 1];
+  document.querySelectorAll('#chap span').forEach(s => s.className = s.dataset.k === now.scene ? 'on' : '');
+  $('chap').style.opacity = now.scene === 'title' || now.scene === 'close' ? 0 : 1;
+  // captions
+  const cue = TL.scenes.flatMap(s => s.lines).find(l => t >= l.start - .1 && t < l.end + .3);
+  $('cap').textContent = cue ? cue.text : '';
+  $('cap').style.opacity = cue ? 1 : 0;
+
+  // problem
+  document.querySelectorAll('#flow .n').forEach((n, i) => n.style.opacity = spread(t, 'problem', 1, i, 6));
+  document.querySelectorAll('#flow .ar').forEach((n, i) => n.style.opacity = spread(t, 'problem', 1, i + 1, 6));
+  $('keyart').style.opacity = after(t, 'problem', 1);
+  $('kc').style.opacity = after(t, 'problem', 3);
+  document.querySelectorAll('.fact').forEach((f, i) => { const k = after(t, 'problem', 2 + i); f.style.opacity = k; f.style.transform = `translateX(${(1 - k) * 40}px)`; });
+
+  // API key only run
+  const ka = TL.sim.apikey.steps;
+  document.querySelectorAll('#rows-key .row').forEach((r, i) => {
+    r.style.opacity = spread(t, 'keyonly', 0, i, 12);
+    r.querySelector('.k').style.opacity = after(t, 'keyonly', 1);
+    const k = spread(t, 'keyonly', 2, i, 10), [cls, txt] = result(ka[i]);
+    const rr = r.querySelector('.r'); rr.className = 'r ' + cls; rr.textContent = txt; rr.style.opacity = k;
+  });
+  counters('ck', t, 'apikey', t => ({
+    stopped: t >= lt('keyonly', 2) + 1, hotStop: t >= lt('keyonly', 2) + 1 && t < lt('keyonly', 3),
+    records: after(t, 'keyonly', 3, 1.6), hotRec: t >= lt('keyonly', 3) && t < lt('keyonly', 4),
+    money: after(t, 'keyonly', 4, 2), hotMoney: t >= lt('keyonly', 4) && t < lt('keyonly', 5),
+    traced: t >= lt('keyonly', 5), hotTr: t >= lt('keyonly', 5),
+  }));
+  document.querySelectorAll('#ctr-key .ctr').forEach(c => c.style.opacity = .35 + .65 * after(t, 'keyonly', 2));
+
+  // architecture
+  $('b-verify').style.opacity = .15 + .85 * after(t, 'arch', 0, .8);
+  $('b-ad').style.opacity = .15 + .85 * after(t, 'arch', 1);
+  $('w-signin').style.opacity = after(t, 'arch', 1);
+  $('w-ad').style.opacity = spread(t, 'arch', 1, 1, 2);
+  $('w-intro').style.opacity = after(t, 'arch', 2);
+  document.querySelectorAll('#arch .chk').forEach((c, i) => {
+    const on = i === 0 ? after(t, 'arch', 2) : i < 3 ? spread(t, 'arch', 2, i, 3) : spread(t, 'arch', 3, i - 3, 3);
+    c.classList.toggle('on', on > .5);
+  });
+
+  // Verify run
+  const va = TL.sim.verify.steps, ids = va.map(s => s.id);
+  const when = {'leaked-key':[1,0,1],'leaver':[2,0,1],'rbac':[3,0,1],'abac-region':[4,0,2],'abac-limit':[4,1,2],'phish':[5,0,1],'agent-hijack':[6,0,1],'everyday':[8,0,3],'refund-ok':[8,1,3],'agent-ok':[8,2,3]};
+  document.querySelectorAll('#rows-ver .row').forEach((r, i) => {
+    r.style.opacity = spread(t, 'verify', 0, i, 12);
+    const [li, k, n] = when[ids[i]], v = spread(t, 'verify', li, k, n), [cls, txt] = result(va[i]);
+    const rr = r.querySelector('.r');
+    if (v > 0) { rr.className = 'r ' + cls; rr.textContent = txt; rr.style.opacity = v; }
+    else { const [c0, t0] = result(ka[i]); rr.className = 'r ' + c0; rr.textContent = t0; rr.style.opacity = .3; }
+    r.classList.toggle('hot', t >= lt('verify', li) && t < line('verify', li).end + .3 && li < 8);
+  });
+  counters('cv', t, 'verify', t => ({
+    stopped: t >= lt('verify', 7), hotStop: t >= lt('verify', 7) && t < lt('verify', 8),
+    records: t >= lt('verify', 7) + .8 ? 1 : 0, hotRec: t >= lt('verify', 7) && t < lt('verify', 8),
+    money: t >= lt('verify', 7) + 1.6 ? 1 : 0, hotMoney: t >= lt('verify', 7) && t < lt('verify', 8),
+    traced: t >= lt('verify', 8) + .6, hotTr: t >= lt('verify', 8),
+  }));
+  ['records','money'].forEach(k => { const el = $('cv-' + k); if (!el.className.includes('good')) el.querySelector('b').textContent = '–'; });
+  document.querySelectorAll('#ctr-ver .ctr').forEach(c => c.style.opacity = .35 + .65 * after(t, 'verify', 7));
+
+  // values
+  document.querySelectorAll('.tile').forEach((el, i) => { const k = after(t, 'values', i + 1, .5); el.style.opacity = .12 + .88 * k; el.style.transform = `translateY(${(1 - k) * 30}px)`; });
+};
+
+// Standalone preview: ?t=seconds after init has been called by render.js.
+}
+</script>
