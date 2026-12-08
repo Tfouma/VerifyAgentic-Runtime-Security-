@@ -1,6 +1,7 @@
 // Step 2 of the video build: draw every frame of film.html and encode the MP4.
 //
 //   node video/render.js                 -> video/out/apic-verify-demo.mp4
+//   node video/render.js video/demobank  -> video/demobank/out/<meta.json output>.mp4
 //   node video/render.js --stills 10,40  -> PNG stills at those seconds (quick check)
 //
 // Needs Playwright with Chromium and ffmpeg on PATH. Run `python3 -m video.build_audio` first.
@@ -9,7 +10,10 @@ const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
-const OUT = path.join(__dirname, 'out');
+const STORY = path.resolve(process.argv.slice(2).find(a => !a.startsWith('--') && !/^[\d.,]+$/.test(a)) || __dirname);
+const OUT = path.join(STORY, 'out');
+const META = fs.existsSync(path.join(STORY, 'meta.json')) ? JSON.parse(fs.readFileSync(path.join(STORY, 'meta.json'), 'utf8')) : {};
+const NAME = META.output || 'apic-verify-demo.mp4';
 const FPS = 25;
 
 (async () => {
@@ -18,7 +22,7 @@ const FPS = 25;
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  await page.goto('file://' + path.join(__dirname, 'film.html'));
+  await page.goto('file://' + path.join(STORY, 'film.html'));
   await page.evaluate(t => window.init(t), tl);
 
   const si = process.argv.indexOf('--stills');
@@ -46,7 +50,7 @@ const FPS = 25;
     args.push('-i', wav, '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '48000', '-c:a', 'aac', '-b:a', '160k');
   }
   args.push('-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
-            '-shortest', path.join(OUT, 'apic-verify-demo.mp4'));
+            '-shortest', path.join(OUT, NAME));
   const ff = spawn('ffmpeg', args, { stdio: ['pipe', 'inherit', 'inherit'] });
   const frames = Math.ceil(tl.duration * FPS);
   for (let f = 0; f < frames; f++) {

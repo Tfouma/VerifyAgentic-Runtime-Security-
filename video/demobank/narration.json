@@ -1,0 +1,57 @@
+[
+  {"scene": "title", "lines": [
+    {"text": "DemoBank: one identity control plane for its APIs, partners and AI agents."},
+    {"text": "This is IBM API Connect, with IBM Verify."}
+  ]},
+  {"scene": "story", "lines": [
+    {"text": "DemoBank's mobile app, fintech partners and AI payments assistant all call its Payments and Account APIs."},
+    {"text": "We play the story twice. Same APIs, same gateway, same back end. Only the identity layer changes."}
+  ]},
+  {"scene": "without", "lines": [
+    {"text": "Today, API Connect relies on the bank's existing identity tools: Okta or Entra ID, Active Directory, SailPoint and a vault."},
+    {"text": "The APIs are protected. The problem is what nobody can see."}
+  ]},
+  {"scene": "withverify", "lines": [
+    {"text": "Now add IBM Verify around the same gateway."},
+    {"text": "Passkeys and adaptive risk for every consumer, and short-lived, sender-bound tokens."},
+    {"text": "Agent Identity registers each AI agent, Verify Governance owns who may subscribe, and Identity Protection watches every identity provider."}
+  ]},
+  {"scene": "s1", "lines": [
+    {"text": "Scene one: a fintech partner onboards."},
+    {"text": "Without Verify, anyone with API Manager rights approves the subscription."},
+    {"text": "With Verify: a passkey sign-in, and approval by the named custodian, logged and certifiable."}
+  ]},
+  {"scene": "s2", "lines": [
+    {"text": "Scene two: a $45,000 CAD transfer, from a new device, in another country.", "say": "Scene two: a forty-five thousand dollar transfer, from a new device, in another country."},
+    {"text": "Without Verify, a valid token is enough, and a replayed token works too."},
+    {"text": "With Verify, the risk score forces a passkey step-up, and the replayed token is rejected."}
+  ]},
+  {"scene": "s3", "lines": [
+    {"text": "Scene three: the AI assistant prepares a payment for a relationship manager."},
+    {"text": "Without Verify: a shared key to every account, logged as svc-payments-bot.", "say": "Without Verify: a shared key to every account, logged as payments bot."},
+    {"text": "With Verify: a delegated token for one customer, valid for minutes, logged as payments assistant, acting for Marie T."}
+  ]},
+  {"scene": "s4", "lines": [
+    {"text": "Scene four: a password spray, and a dormant Active Directory admin switched back on."},
+    {"text": "Without Verify, the security team sees a spike of 401 errors.", "say": "Without Verify, the security team sees a spike of four-oh-one errors."},
+    {"text": "With Identity Protection, they see the full attack path across Okta, Active Directory and Verify, and respond from one place."}
+  ]},
+  {"scene": "s5", "lines": [
+    {"text": "Scene five: the API's custodian left the bank three months ago."},
+    {"text": "Without Verify, their approvals and the client secret are still live."},
+    {"text": "With Verify Governance, the leaver event removes the custodian, triggers re-approval, and revokes the client and its tokens."}
+  ]},
+  {"scene": "values", "lines": [
+    {"text": "The result: one identity fabric around the gateway you already have."},
+    {"text": "Passkeys and risk scoring for every consumer."},
+    {"text": "Tokens that cannot be replayed."},
+    {"text": "AI agents with a human in every audit line."},
+    {"text": "Governance and threat detection across every identity vendor."},
+    {"text": "SaaS or self-managed, to fit a regulated bank."}
+  ]},
+  {"scene": "close", "lines": [
+    {"text": "API Connect decides how an API is exposed and enforced."},
+    {"text": "IBM Verify decides who, or what agent, is really calling, at what risk, and on whose behalf."},
+    {"text": "Start with a proof of value on one payment flow."}
+  ]}
+]

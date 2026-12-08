@@ -70,3 +70,28 @@ natural reading pace and the video renders silent with captions. Record the narr
 
 **For a US audience**, set `CURRENCY = "USD"` in `apic_demo/money.py`, change "Canadian insurer" and
 "Canadian dollars" in `narration.json`, and rebuild both steps.
+
+## Second video: the DemoBank use case
+
+`demobank/out/demobank-apic-verify.mp4` (2 min 58 s) follows the DemoBank use case document:
+
+1. The story
+2. API Connect with a fragmented third-party identity stack
+3. API Connect with IBM Verify as the identity control plane
+4. The five scenes side by side: partner onboarding, risky payment, AI agent, identity attack, leaver and audit
+5. The value table
+6. The positioning line
+
+It uses the same Heart voice and music engine. Amounts are in CAD.
+
+```bash
+KOKORO_PY=/tmp/kokoro/bin/python KOKORO_DIR=/tmp/kokoro KOKORO_VOICE=af_heart KOKORO_SPEED=1.1 python3 -m video.build_audio video/demobank
+```
+
+```bash
+python3 -m video.music video/demobank
+```
+
+```bash
+node video/render.js video/demobank
+```

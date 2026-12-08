@@ -11,12 +11,13 @@ Run after build_audio:  python3 -m video.music   -> out/music.wav (44.1 kHz ster
 from __future__ import annotations
 
 import json
+import sys
 import wave
 from pathlib import Path
 
 import numpy as np
 
-OUT = Path(__file__).resolve().parent / "out"
+OUT = (Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path(__file__).resolve().parent) / "out"
 SR = 44_100
 BPM = 96
 BEAT = 60 / BPM
@@ -25,7 +26,7 @@ BAR = 4 * BEAT
 # MIDI notes, one chord per bar.
 DARK = [(57, 60, 64), (53, 57, 60), (50, 53, 57), (52, 56, 59)]    # Am  F  Dm  E
 BRIGHT = [(48, 55, 64), (55, 59, 62), (57, 60, 64), (53, 57, 60)]  # C   G  Am  F
-BRIGHT_SCENES = {"arch", "verify", "values", "close"}
+BRIGHT_SCENES = {"arch", "verify", "values", "close", "withverify"}
 
 BASE_DB, DUCK_DB = -17.0, -27.0
 

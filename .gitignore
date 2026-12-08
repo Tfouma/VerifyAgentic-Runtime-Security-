@@ -4,3 +4,7 @@ video/out/*.wav
 video/out/still-*.png
 video/out/contact*.png
 video/out/timeline.json
+video/*/out/*.wav
+video/*/out/still-*.png
+video/*/out/contact*.png
+video/*/out/timeline.json

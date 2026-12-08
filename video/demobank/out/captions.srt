@@ -1,0 +1,132 @@
+1
+00:00:00,800 --> 00:00:06,197
+DemoBank: one identity control plane for its APIs, partners and AI agents.
+
+2
+00:00:06,497 --> 00:00:10,017
+This is IBM API Connect, with IBM Verify.
+
+3
+00:00:11,217 --> 00:00:17,745
+DemoBank's mobile app, fintech partners and AI payments assistant all call its Payments and Account APIs.
+
+4
+00:00:18,045 --> 00:00:24,573
+We play the story twice. Same APIs, same gateway, same back end. Only the identity layer changes.
+
+5
+00:00:25,773 --> 00:00:34,520
+Today, API Connect relies on the bank's existing identity tools: Okta or Entra ID, Active Directory, SailPoint and a vault.
+
+6
+00:00:34,820 --> 00:00:38,511
+The APIs are protected. The problem is what nobody can see.
+
+7
+00:00:39,711 --> 00:00:42,505
+Now add IBM Verify around the same gateway.
+
+8
+00:00:42,805 --> 00:00:47,712
+Passkeys and adaptive risk for every consumer, and short-lived, sender-bound tokens.
+
+9
+00:00:48,012 --> 00:00:57,079
+Agent Identity registers each AI agent, Verify Governance owns who may subscribe, and Identity Protection watches every identity provider.
+
+10
+00:00:58,279 --> 00:01:00,540
+Scene one: a fintech partner onboards.
+
+11
+00:01:00,840 --> 00:01:05,384
+Without Verify, anyone with API Manager rights approves the subscription.
+
+12
+00:01:05,684 --> 00:01:11,465
+With Verify: a passkey sign-in, and approval by the named custodian, logged and certifiable.
+
+13
+00:01:12,665 --> 00:01:17,551
+Scene two: a $45,000 CAD transfer, from a new device, in another country.
+
+14
+00:01:17,851 --> 00:01:22,075
+Without Verify, a valid token is enough, and a replayed token works too.
+
+15
+00:01:22,375 --> 00:01:27,580
+With Verify, the risk score forces a passkey step-up, and the replayed token is rejected.
+
+16
+00:01:28,780 --> 00:01:33,132
+Scene three: the AI assistant prepares a payment for a relationship manager.
+
+17
+00:01:33,432 --> 00:01:37,677
+Without Verify: a shared key to every account, logged as svc-payments-bot.
+
+18
+00:01:37,977 --> 00:01:45,551
+With Verify: a delegated token for one customer, valid for minutes, logged as payments assistant, acting for Marie T.
+
+19
+00:01:46,751 --> 00:01:51,807
+Scene four: a password spray, and a dormant Active Directory admin switched back on.
+
+20
+00:01:52,107 --> 00:01:56,075
+Without Verify, the security team sees a spike of 401 errors.
+
+21
+00:01:56,375 --> 00:02:03,927
+With Identity Protection, they see the full attack path across Okta, Active Directory and Verify, and respond from one place.
+
+22
+00:02:05,127 --> 00:02:08,881
+Scene five: the API's custodian left the bank three months ago.
+
+23
+00:02:09,181 --> 00:02:12,851
+Without Verify, their approvals and the client secret are still live.
+
+24
+00:02:13,151 --> 00:02:20,447
+With Verify Governance, the leaver event removes the custodian, triggers re-approval, and revokes the client and its tokens.
+
+25
+00:02:21,647 --> 00:02:25,551
+The result: one identity fabric around the gateway you already have.
+
+26
+00:02:25,851 --> 00:02:28,453
+Passkeys and risk scoring for every consumer.
+
+27
+00:02:28,753 --> 00:02:30,481
+Tokens that cannot be replayed.
+
+28
+00:02:30,781 --> 00:02:33,427
+AI agents with a human in every audit line.
+
+29
+00:02:33,727 --> 00:02:37,161
+Governance and threat detection across every identity vendor.
+
+30
+00:02:37,461 --> 00:02:40,576
+SaaS or self-managed, to fit a regulated bank.
+
+31
+00:02:41,776 --> 00:02:45,701
+API Connect decides how an API is exposed and enforced.
+
+32
+00:02:46,001 --> 00:02:52,039
+IBM Verify decides who, or what agent, is really calling, at what risk, and on whose behalf.
+
+33
+00:02:52,339 --> 00:02:54,792
+Start with a proof of value on one payment flow.
+

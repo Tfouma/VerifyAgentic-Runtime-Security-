@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 import wave
 from pathlib import Path
 
@@ -27,8 +28,10 @@ from apic_demo.money import CURRENCY
 from apic_demo.scenario import both
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE / "out"
-GAP, SCENE_PAD, LEAD_IN, TAIL = 0.35, 1.1, 0.8, 2.5
+# Optional argument: a story folder with its own narration.json (default: video/).
+STORY = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else HERE
+OUT = STORY / "out"
+GAP, SCENE_PAD, LEAD_IN, TAIL = 0.3, 0.9, 0.8, 2.5
 
 
 def _synthesise(jobs: list[tuple[str, Path]]) -> str:
@@ -61,7 +64,7 @@ def _srt_time(t: float) -> str:
 
 def main() -> None:
     OUT.mkdir(exist_ok=True)
-    scenes = json.loads((HERE / "narration.json").read_text())
+    scenes = json.loads((STORY / "narration.json").read_text())
     tts = bool(os.environ.get("PIPER") or os.environ.get("KOKORO_PY"))
     wavs = {}
     if tts:

@@ -1,0 +1,339 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>DemoBank film</title>
+<!-- 1920x1080 film for the DemoBank use case, drawn as a pure function of time: window.render(t).
+     Built by `node video/render.js video/demobank` after `python3 -m video.build_audio video/demobank`. -->
+<style>
+:root{--bg:#121619;--panel:#1b1f23;--panel2:#22272c;--line:#3a4047;--ink:#f4f4f4;--dim:#a8adb3;--faint:#6f767d;
+--blue:#4589ff;--blue-bg:#0b2a66;--red:#fa4d56;--red-bg:#4b1216;--green:#42be65;--green-bg:#0e3a1d;--purple:#a56eff;--amber:#f1c21b}
+*{box-sizing:border-box;margin:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:var(--bg);color:var(--ink);font-family:Inter,"IBM Plex Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.scene{position:absolute;inset:0 0 150px 0;padding:96px 120px 0;opacity:0}
+.chap{position:absolute;top:36px;left:120px;display:flex;gap:28px;font-size:20px;color:var(--faint);z-index:5}
+.chap span{padding-bottom:8px;border-bottom:3px solid transparent}
+.chap span.on{color:var(--ink);border-color:var(--blue)}
+.brand{position:absolute;top:34px;right:120px;font-size:20px;color:var(--dim);z-index:5}
+.cap{position:absolute;left:0;right:0;bottom:0;height:150px;display:flex;align-items:center;justify-content:center;padding:0 200px;background:linear-gradient(transparent,rgba(0,0,0,.55) 40%)}
+.cap p{font-size:38px;line-height:1.25;text-align:center;font-weight:500;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+h1{font-size:100px;line-height:1.03;letter-spacing:-.03em;font-weight:700}
+h2{font-size:58px;line-height:1.05;letter-spacing:-.02em;font-weight:700}
+.sub{font-size:38px;color:var(--dim);margin-top:28px}
+.bar{width:160px;height:10px;background:var(--blue);margin-bottom:44px}
+.center{display:flex;flex-direction:column;justify-content:center;padding-top:0}
+.tag{display:inline-block;font-size:24px;font-weight:600;padding:8px 16px;border-radius:4px}
+.tag.red{background:var(--red-bg);color:var(--red)}.tag.green{background:var(--green-bg);color:var(--green)}.tag.blue{background:var(--blue-bg);color:#a6c8ff}
+.head{display:flex;align-items:center;gap:22px}
+/* diagrams */
+.dia{position:absolute;left:120px;top:190px;width:1680px;height:720px}
+.dia svg{position:absolute;inset:0;overflow:visible}
+.dia svg text{font:500 21px Inter,sans-serif;fill:var(--dim)}
+.b{position:absolute;border:2px solid var(--line);background:var(--panel);border-radius:10px;padding:14px 18px;font-size:26px;font-weight:600;line-height:1.2;text-align:center}
+.b small{display:block;font-size:19px;color:var(--dim);font-weight:400;margin-top:4px}
+.b.blue{border-color:var(--blue);background:#14213a}.b.green{border-color:var(--green);background:#13291b}.b.red{border-color:var(--red);background:#2a1416}.b.purple{border-color:var(--purple);background:#221a33}
+.b.dash{border-style:dashed}
+.grp{position:absolute;border:2px solid;border-radius:16px}
+.grp i{position:absolute;top:10px;left:0;right:0;text-align:center;font-style:normal;font-size:24px;font-weight:700}
+.grp.blue{border-color:var(--blue)}.grp.blue i{color:#a6c8ff}
+.grp.red{border-color:var(--red)}.grp.red i{color:var(--red)}
+.grp.green{border-color:var(--green)}.grp.green i{color:var(--green)}
+.grp.grey{border-color:var(--line);border-style:dashed}.grp.grey i{color:var(--dim)}
+.blind{position:absolute;background:var(--red);color:#fff;font-size:23px;font-weight:700;padding:9px 16px;border-radius:6px;white-space:nowrap}
+.ok{position:absolute;background:var(--green-bg);color:var(--green);font-size:22px;font-weight:700;padding:6px 14px;border-radius:6px;white-space:nowrap}
+/* story */
+.cons{display:flex;flex-direction:column;gap:24px;width:520px}
+.storyrow .b{position:relative;font-size:32px;padding:22px 26px}
+.storyrow .b small{font-size:22px}
+.cons .b{text-align:left}
+.storyrow{display:flex;align-items:center;gap:40px;margin-top:60px}
+.arrow{font-size:64px;color:var(--faint)}
+.banner{margin-top:56px;font-size:40px;font-weight:600;padding:22px 30px;border-left:8px solid var(--blue);background:var(--panel)}
+/* split scenes */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:44px}
+.side{background:var(--panel);border-radius:12px;padding:26px 30px;height:600px;display:flex;flex-direction:column;gap:20px;border-top:8px solid var(--red)}
+.side.v{border-color:var(--green)}
+.art{background:#0d1013;border:1px solid var(--line);border-radius:8px;padding:20px 24px;font-size:25px;line-height:1.5;flex:1}
+.art .r{display:flex;justify-content:space-between;gap:20px;border-bottom:1px solid #252a30;padding:5px 0}
+.art .r:last-child{border:0}
+.art .r b{font-weight:600}.art .r span{color:var(--dim)}
+.mono{font-family:"JetBrains Mono","DejaVu Sans Mono",monospace;font-size:21px;line-height:1.6;white-space:pre-wrap}
+.out{font-size:31px;font-weight:700;line-height:1.2}
+.side .out{color:var(--red)}.side.v .out{color:var(--green)}
+.bad{color:var(--red);font-weight:700}.good{color:var(--green);font-weight:700}.hl{color:var(--amber)}
+.chips{display:flex;flex-direction:column;gap:12px}
+.chip{padding:12px 18px;border-radius:6px;background:var(--panel2);border-left:6px solid var(--red);font-size:24px;font-weight:600}
+.chip.g{border-color:var(--green)}
+.bars{display:flex;align-items:flex-end;gap:10px;height:260px;margin-top:10px}
+.bars div{flex:1;background:var(--red);border-radius:3px 3px 0 0}
+/* values */
+table{border-collapse:collapse;width:100%;margin-top:40px;font-size:28px}
+th,td{text-align:left;padding:16px 20px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:24px;color:var(--dim);font-weight:600;border-bottom:3px solid var(--ink)}
+td:first-child{font-weight:700;width:300px}
+td.a{color:var(--dim);width:520px}
+td.v{color:var(--green);font-weight:600}
+.cta{display:flex;gap:20px;margin-top:56px}
+.cta div{font-size:30px;font-weight:600;padding:20px 28px;background:var(--panel);border-left:8px solid var(--blue)}
+.fine{font-size:21px;color:var(--faint);margin-top:50px;max-width:1500px;line-height:1.45}
+</style>
+
+<div class="chap" id="chap"></div>
+<div class="brand">IBM API Connect + IBM Verify · DemoBank</div>
+
+<section class="scene center" id="s-title">
+  <div class="bar"></div>
+  <h1>One identity control plane<br>for APIs, partners<br>and AI agents.</h1>
+  <p class="sub">IBM API Connect + IBM Verify · DemoBank, a fictional bank</p>
+</section>
+
+<section class="scene" id="s-story">
+  <h2>DemoBank exposes two APIs to three kinds of consumer</h2>
+  <div class="storyrow">
+    <div class="cons">
+      <div class="b" data-k="0">Mobile app<small>retail customers</small></div>
+      <div class="b" data-k="1">Fintech partners<small>onboarded through the Developer Portal</small></div>
+      <div class="b" data-k="2">AI payments assistant<small>acts for relationship managers</small></div>
+    </div>
+    <div class="arrow" data-k="3">→</div>
+    <div class="b blue" data-k="3" style="width:400px;padding:30px">IBM API Connect<small>DataPower API Gateway</small></div>
+    <div class="arrow" data-k="4">→</div>
+    <div class="cons" style="width:380px">
+      <div class="b purple" data-k="4">Payments API</div>
+      <div class="b purple" data-k="4">Account API</div>
+      <div class="b" data-k="4">Core banking</div>
+    </div>
+  </div>
+  <div class="banner" id="story-banner">Same APIs · same gateway · same back end. Only the identity layer changes.</div>
+</section>
+
+<section class="scene" id="s-without">
+  <div class="head"><span class="tag red">Without IBM Verify</span><h2>A fragmented identity stack</h2></div>
+  <div class="dia" id="dia-a">
+    <svg id="svg-a"></svg>
+    <div class="grp grey" style="left:0;top:40px;width:330px;height:620px"><i>Consumers</i></div>
+    <div class="b" id="a-dev" style="left:25px;top:110px;width:280px">Partner developer</div>
+    <div class="b" id="a-app" style="left:25px;top:300px;width:280px">Mobile / partner app</div>
+    <div class="b red" id="a-agent" style="left:25px;top:490px;width:280px">AI agent<small>static API key</small></div>
+    <div class="grp blue" style="left:420px;top:40px;width:520px;height:420px"><i>IBM API Connect</i></div>
+    <div class="b blue" id="a-portal" style="left:460px;top:110px;width:440px">Developer Portal</div>
+    <div class="b blue" id="a-mgr" style="left:460px;top:210px;width:440px">API Manager</div>
+    <div class="b blue" id="a-gw" style="left:460px;top:320px;width:440px">DataPower API Gateway<small>OAuth · JWT · API key</small></div>
+    <div class="grp red" id="a-stack" style="left:1040px;top:0;width:640px;height:520px"><i>Fragmented identity stack</i></div>
+    <div class="b" id="a-okta" style="left:1075px;top:70px;width:570px" data-k="0">Okta / Entra ID / Ping<small>third-party OAuth / OIDC</small></div>
+    <div class="b" id="a-ad" style="left:1075px;top:180px;width:570px" data-k="1">Microsoft AD / LDAP</div>
+    <div class="b" id="a-sp" style="left:1075px;top:280px;width:570px" data-k="2">SailPoint<small>governance, separate</small></div>
+    <div class="b" id="a-pam" style="left:1075px;top:390px;width:570px" data-k="3">CyberArk / BeyondTrust<small>vault, separate</small></div>
+    <div class="b purple" id="a-be" style="left:1180px;top:590px;width:500px">Back-end APIs<small>core banking · payments</small></div>
+    <div class="ok" id="a-ok" style="left:590px;top:470px">✓ token active</div>
+    <div class="blind" data-k="0" style="left:380px;top:560px">No risk context on API calls</div>
+    <div class="blind" data-k="1" style="left:380px;top:625px">Agents are anonymous service accounts</div>
+    <div class="blind" data-k="2" style="left:1050px;top:-58px">Governance blind to subscriptions</div>
+    <div class="blind" data-k="3" style="left:20px;top:-10px">Attacks look like 401s</div>
+  </div>
+</section>
+
+<section class="scene" id="s-withverify">
+  <div class="head"><span class="tag green">With IBM Verify</span><h2>Verify as the identity control plane</h2></div>
+  <div class="dia" id="dia-b">
+    <svg id="svg-b"></svg>
+    <div class="grp grey" style="left:0;top:250px;width:330px;height:460px"><i>Consumers</i></div>
+    <div class="b green" id="b-agent" style="left:25px;top:310px;width:280px">AI agent<small>registered identity</small></div>
+    <div class="b" id="b-app" style="left:25px;top:450px;width:280px">Mobile / partner app</div>
+    <div class="b" id="b-dev" style="left:25px;top:580px;width:280px">Partner developer<small>passkey</small></div>
+    <div class="grp green" id="b-verify" style="left:560px;top:0;width:780px;height:400px"><i>IBM Verify</i></div>
+    <div class="b green" id="b-itdr" style="left:590px;top:55px;width:360px" data-k="4">Verify Identity Protection<small>ITDR + ISPM</small></div>
+    <div class="b green" id="b-aid" style="left:590px;top:170px;width:360px" data-k="2">IBM Agent Identity<small>agent registry · delegation</small></div>
+    <div class="b green" id="b-gov" style="left:590px;top:285px;width:360px" data-k="3">Verify Governance<small>entitlements · custodians</small></div>
+    <div class="b green" id="b-saas" style="left:1010px;top:165px;width:300px;padding:22px 16px" data-k="1">Verify SaaS<small>OIDC / OAuth<br>adaptive access<br>token exchange<br>DPoP / mTLS</small></div>
+    <div class="b dash" id="b-old" style="left:1400px;top:20px;width:280px" data-k="4">Existing IdPs<small>kept during transition<br>Okta · Entra ID · AD<br>Ping · PAM</small></div>
+    <div class="grp blue" style="left:470px;top:460px;width:560px;height:250px"><i>IBM API Connect</i></div>
+    <div class="b blue" id="b-gw" style="left:500px;top:515px;width:500px">DataPower API Gateway<small>+ Interact Gateway (MCP)</small></div>
+    <div class="b blue" id="b-portal" style="left:500px;top:630px;width:500px;padding:10px">Developer Portal</div>
+    <div class="b purple" id="b-be" style="left:1300px;top:540px;width:380px">Back-end APIs<small>core banking · payments</small></div>
+  </div>
+</section>
+
+<section class="scene" id="s-sc">
+  <div class="head"><span class="tag blue" id="sc-num"></span><h2 id="sc-title"></h2></div>
+  <div class="split">
+    <div class="side" id="sc-a"><span class="tag red" style="align-self:flex-start">Without Verify</span><div class="art" id="sc-a-art"></div><div class="out" id="sc-a-out"></div></div>
+    <div class="side v" id="sc-b"><span class="tag green" style="align-self:flex-start">With IBM Verify</span><div class="art" id="sc-b-art"></div><div class="out" id="sc-b-out"></div></div>
+  </div>
+</section>
+
+<section class="scene" id="s-values">
+  <h2>API Connect alone vs. API Connect + IBM Verify</h2>
+  <table><thead><tr><th>Dimension</th><th>API Connect alone</th><th>API Connect + IBM Verify</th></tr></thead><tbody id="vals"></tbody></table>
+</section>
+
+<section class="scene center" id="s-close">
+  <div class="bar"></div>
+  <h1 style="font-size:84px">API Connect decides how an API<br>is exposed and enforced.<br><span style="color:#a6c8ff">IBM Verify decides who is calling,<br>at what risk, on whose behalf.</span></h1>
+  <div class="cta"><div>Proof of value: one payment flow</div><div>Your identity providers stay in place</div><div>Consolidate over time</div></div>
+  <p class="fine">DemoBank, its people and amounts are fictional. IBM Agent Identity is in public preview; sender-constrained tokens depend on the gateway version. Confirm availability and licensing with your IBM team.</p>
+</section>
+
+<div class="cap"><p id="cap"></p></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = x => { x = clamp(x); return 1 - (1 - x) ** 3; };
+let TL = null, S = {};
+const CHAPTERS = [['story','The story'],['without','Without Verify'],['withverify','With Verify'],['s1','Five scenes'],['values','The value']];
+const CHAP_OF = {s2:'s1',s3:'s1',s4:'s1',s5:'s1'};
+
+const r = (k, v, cls = '') => `<div class="r"><span>${k}</span><b class="${cls}">${v}</b></div>`;
+const SC = {
+  s1: {num:'Scene 1', title:'Partner onboarding',
+    a: r('Request','FinPay Connect → Payments Gold') + r('Sign-in','password + push (Okta)') + r('Approved by','jsmith · API Manager admin') + r('Business owner','—','bad') + r('Certified','never','bad'),
+    ao: 'Who owns this decision? Nobody can say.',
+    b: r('Request','FinPay Connect → Payments Gold') + r('Sign-in','passkey via IBM Verify','good') + r('Routed to','Payments custodian · L. Chen','good') + r('Decision','approved · logged') + r('Next certification','Q1 2027'),
+    bo: 'Faster onboarding. Approvals owned by the business.'},
+  s2: {num:'Scene 2', title:'A risky $45,000 CAD payment',
+    a: r('Transfer','$45,000 CAD → new payee','hl') + r('Device','never seen before') + r('Location','another country') + r('Token','valid ✓') + r('Result','200 · paid','bad') + r('Replay from 2nd client','200 · paid','bad'),
+    ao: 'Fraud goes through on a valid token.',
+    b: r('Transfer','$45,000 CAD → new payee','hl') + r('Risk score','87 / 100 · high','bad') + r('Verify adaptive access','passkey step-up required','good') + r('Attacker','cannot complete step-up','good') + r('Replay from 2nd client','401 · token bound to other client','good'),
+    bo: 'Fraud stopped at the API. No friction for normal customers.'},
+  s3: {num:'Scene 3', title:'The AI agent makes a payment',
+    a: `<div class="mono">10:42:07  POST /payments
+  client = <span class="bad">svc-payments-bot</span>
+  key    = shared, never expires
+  scope  = <span class="bad">payments:*  accounts=ALL</span>
+
+10:42:09  GET /accounts?all=true
+  client = svc-payments-bot</div>`,
+    ao: 'Who asked for this payment? The log cannot say.',
+    b: `<div class="mono">10:42:07  POST /payments
+  sub    = <span class="good">marie.t</span> (relationship manager)
+  act    = <span class="good">payments-assistant</span>
+  scope  = payments:prepare  customer=C-2291
+  token  = delegated · expires in 5 min
+
+"Agent payments-assistant acting for Marie T."</div>`,
+    bo: 'Agentic AI with least privilege and accountability.'},
+  s4: {num:'Scene 4', title:'An identity attack on the API estate',
+    a: `<div style="color:var(--dim);font-size:24px">SIEM · HTTP 401 per minute</div><div class="bars">${[4,5,3,6,4,5,7,30,62,88,95,80,71,40].map(h => `<div style="height:${h}%"></div>`).join('')}</div>`,
+    ao: 'A spike of errors. No identity story.',
+    b: `<div class="chips">${['Password spray on the portal','Okta account without MFA','Dormant AD admin re-enabled','Service account svc-pay-sync','3 API clients exposed'].map((c, i) => `<div class="chip" data-i="${i}">${c}</div>`).join('')}<div class="chip g" data-i="5">✓ Account disabled · API clients revoked</div></div>`,
+    bo: 'Detection and response across vendors, from one place.'},
+  s5: {num:'Scene 5', title:'A leaver, and the audit',
+    a: r('Custodian','P. Martin') + r('Status','left the bank 92 days ago','bad') + r('Approvals still live','6','bad') + r('Client secret','active · never rotated','bad') + r('Audit finding','orphaned API access','bad'),
+    ao: 'Orphaned access, found by the auditor.',
+    b: `<div class="chips">${['Leaver event from HR','Custodian removed','Re-approval requested','OAuth client revoked','Tokens revoked'].map((c, i) => `<div class="chip g" data-i="${i}">✓ ${c}</div>`).join('')}</div>`,
+    bo: 'A clean audit trail. No orphaned access.'},
+};
+const VALS = [
+  ['Authentication','Whatever each third-party IdP provides','Passkeys, MFA and AI risk scoring for every API consumer'],
+  ['Token security','Bearer tokens; replay possible','Short-lived, sender-constrained tokens'],
+  ['AI agents','Shared API keys and service accounts','Registered agents, delegated tokens, human + agent audit'],
+  ['Governance','IGA disconnected from API subscriptions','Custodians and certifications cover API apps and agents'],
+  ['Threat detection','Gateway errors in the SIEM','ITDR + ISPM across Verify, third-party IdPs, AD and PAM'],
+  ['Deployment','Depends on each SaaS IdP','SaaS or self-managed, fit for regulated banking'],
+];
+const VAL_LINE = [1, 2, 3, 4, 4, 5];
+
+function wire(svg, a, b, label, color, dash, sa = 'r', sb = 'l') {
+  const box = svg.parentElement.getBoundingClientRect();
+  const p = (id, s) => { const e = $(id).getBoundingClientRect(), x0 = e.left - box.left, y0 = e.top - box.top;
+    return {l:[x0, y0 + e.height / 2], r:[x0 + e.width, y0 + e.height / 2], t:[x0 + e.width / 2, y0], b:[x0 + e.width / 2, y0 + e.height]}[s]; };
+  const [x1, y1] = p(a, sa), [x2, y2] = p(b, sb);
+  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+  const d = (sa === 'r' || sa === 'l') && (sb === 'r' || sb === 'l') ? `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}` : `M${x1},${y1} C${x1},${my} ${x2},${my} ${x2},${y2}`;
+  return `<g class="w" data-w="${a}-${b}"><path d="${d}" fill="none" stroke="${color}" stroke-width="3.5" ${dash ? 'stroke-dasharray="9 7"' : ''} marker-end="url(#ah-${color.replace('#', '')})"/>${label ? `<text x="${mx}" y="${my - 12}" text-anchor="middle" style="paint-order:stroke;stroke:#121619;stroke-width:6px">${label}</text>` : ''}</g>`;
+}
+const markers = cs => `<defs>${cs.map(c => `<marker id="ah-${c.replace('#', '')}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="${c}"/></marker>`).join('')}</defs>`;
+
+window.init = tl => {
+  TL = tl; TL.scenes.forEach(s => S[s.scene] = s);
+  $('chap').innerHTML = CHAPTERS.map(([k, l], i) => `<span data-k="${k}">${i + 1}  ${l}</span>`).join('');
+  $('vals').innerHTML = VALS.map(([d, a, v], i) => `<tr data-i="${i}"><td>${d}</td><td class="a">${a}</td><td class="v">${v}</td></tr>`).join('');
+  // diagrams need layout, so show them for measuring
+  ['s-without', 's-withverify'].forEach(id => $(id).style.opacity = 1);
+  const G = '#6f767d', R = '#fa4d56', B = '#4589ff', GR = '#42be65';
+  $('svg-a').innerHTML = markers([G, R]) +
+    wire($('svg-a'), 'a-dev', 'a-portal', 'OIDC login', G) +
+    wire($('svg-a'), 'a-app', 'a-gw', 'Bearer token', G) +
+    wire($('svg-a'), 'a-agent', 'a-gw', 'API key', R) +
+    wire($('svg-a'), 'a-portal', 'a-okta', '', G, true) +
+    wire($('svg-a'), 'a-gw', 'a-okta', 'introspect', G) +
+    wire($('svg-a'), 'a-gw', 'a-be', '', G, false, 'b', 'l') +
+    wire($('svg-a'), 'a-okta', 'a-ad', '', G, true, 'r', 'r');
+  $('svg-b').innerHTML = markers([G, GR, B]) +
+    wire($('svg-b'), 'b-agent', 'b-aid', 'register', GR) +
+    wire($('svg-b'), 'b-agent', 'b-gw', '', G) +
+    wire($('svg-b'), 'b-app', 'b-saas', 'risk-scored sign-in', GR, false, 'r', 'b') +
+    wire($('svg-b'), 'b-app', 'b-gw', '', G) +
+    wire($('svg-b'), 'b-dev', 'b-portal', 'OIDC SSO', G) +
+    wire($('svg-b'), 'b-gw', 'b-saas', 'introspect + scope', B, false, 'r', 'b') +
+    wire($('svg-b'), 'b-gw', 'b-be', '', G) +
+    wire($('svg-b'), 'b-aid', 'b-saas', '', GR) +
+    wire($('svg-b'), 'b-gov', 'b-saas', '', GR, true) +
+    wire($('svg-b'), 'b-itdr', 'b-old', 'monitor', GR);
+};
+
+const line = (sc, i) => S[sc].lines[Math.min(i, S[sc].lines.length - 1)];
+const lt = (sc, i) => line(sc, i).start;
+const after = (t, sc, i, d = .5) => ease((t - lt(sc, i)) / d);
+const spread = (t, sc, i, k, n) => { const L = line(sc, i), a = L.start + (L.end - L.start) * k / n; return ease((t - a) / .4); };
+const show = (el, o, dy = 20) => { el.style.opacity = o; el.style.transform = `translateY(${(1 - o) * dy}px)`; };
+
+window.render = t => {
+  if (!TL) return;
+  TL.scenes.forEach(sc => {
+    if (/^s\d$/.test(sc.scene)) return;
+    const el = $('s-' + sc.scene), a = ease((t - sc.start) / .6), b = ease((sc.end - t) / .5);
+    el.style.opacity = Math.min(a, b); el.style.transform = `translateY(${(1 - a) * 24}px)`;
+  });
+  const now = TL.scenes.find(s => t >= s.start && t < s.end) || TL.scenes[TL.scenes.length - 1];
+  const chap = CHAP_OF[now.scene] || now.scene;
+  document.querySelectorAll('#chap span').forEach(s => s.className = s.dataset.k === chap ? 'on' : '');
+  $('chap').style.opacity = now.scene === 'title' || now.scene === 'close' ? 0 : 1;
+  const cue = TL.scenes.flatMap(s => s.lines).find(l => t >= l.start - .1 && t < l.end + .3);
+  $('cap').textContent = cue ? cue.text : '';
+
+  // story
+  document.querySelectorAll('#s-story [data-k]').forEach(el => show(el, spread(t, 'story', 0, +el.dataset.k, 5)));
+  show($('story-banner'), after(t, 'story', 1));
+
+  // without
+  document.querySelectorAll('#dia-a .b[data-k]').forEach(el => el.style.opacity = .25 + .75 * spread(t, 'without', 0, +el.dataset.k, 4));
+  $('a-ok').style.opacity = after(t, 'without', 1);
+  document.querySelectorAll('#dia-a .blind').forEach(el => show(el, spread(t, 'without', 1, 2 + +el.dataset.k, 6), 10));
+
+  // with verify
+  $('b-verify').style.opacity = after(t, 'withverify', 0);
+  document.querySelectorAll('#dia-b .b[data-k]').forEach(el => {
+    const k = +el.dataset.k, o = k === 1 ? after(t, 'withverify', 1) : spread(t, 'withverify', 2, k - 2, 3);
+    el.style.opacity = .15 + .85 * o;
+  });
+  const wv = {'b-agent-b-aid':[2,0], 'b-aid-b-saas':[2,0], 'b-app-b-saas':[1,0], 'b-app-b-gw':[1,0], 'b-gw-b-saas':[1,1], 'b-agent-b-gw':[2,0], 'b-gov-b-saas':[2,1], 'b-itdr-b-old':[2,2]};
+  document.querySelectorAll('#svg-b .w').forEach(g => { const m = wv[g.dataset.w]; g.style.opacity = m ? (m[0] === 1 ? after(t, 'withverify', 1) : spread(t, 'withverify', 2, m[1], 3)) : .9; });
+
+  // five scenes share one stage
+  const sc = ['s1','s2','s3','s4','s5'].find(k => t >= S[k].start && t < S[k].end);
+  const stage = $('s-sc');
+  if (sc) {
+    const d = SC[sc], s = S[sc];
+    if (stage.dataset.sc !== sc) {
+      stage.dataset.sc = sc;
+      $('sc-num').textContent = d.num; $('sc-title').textContent = d.title;
+      $('sc-a-art').innerHTML = d.a; $('sc-a-out').textContent = d.ao;
+      $('sc-b-art').innerHTML = d.b; $('sc-b-out').textContent = d.bo;
+    }
+    const a = ease((t - s.start) / .5), b = ease((s.end - t) / .4);
+    stage.style.opacity = Math.min(a, b);
+    show($('sc-a'), after(t, sc, 1), 30);
+    show($('sc-b'), after(t, sc, 2), 30);
+    $('sc-a-out').style.opacity = after(t, sc, 1, 1.5);
+    $('sc-b-out').style.opacity = clamp((t - line(sc, 2).end + 1.2) / .6);
+    document.querySelectorAll('#sc-b .chip').forEach(c => show(c, spread(t, sc, 2, +c.dataset.i, sc === 's4' ? 7 : 6), 12));
+    document.querySelectorAll('#sc-a .bars div').forEach((bar, i) => bar.style.transform = `scaleY(${ease((t - lt(sc, 1) - i * .08) / .4)})`);
+    document.querySelectorAll('#sc-a .bars div').forEach(bar => bar.style.transformOrigin = 'bottom');
+  } else stage.style.opacity = 0;
+
+  // values
+  document.querySelectorAll('#vals tr').forEach((tr, i) => show(tr, after(t, 'values', VAL_LINE[i], .5), 16));
+};
+}
+</script>
