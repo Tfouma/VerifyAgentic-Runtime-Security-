@@ -8,8 +8,8 @@
  * eight design choices.
  *
  *   node demo/film/record_runtime_target_architecture.js [output.mp4]     captions only
- *   FILM_TTS=pocket FILM_TTS_LANGUAGE=english FILM_VOICE=alba FILM_TTS_MAX_PAUSE=0.5 \
- *     FILM_PYTHON=/path/to/venv/bin/python node demo/film/record_runtime_target_architecture.js
+ *   KOKORO_MODEL=/path/to/kokoro-v1.0.onnx KOKORO_VOICES=/path/to/voices-v1.0.bin FILM_VOICE=af_heart \
+ *     FILM_PYTHON=/path/to/venv/bin/python FILM_CRF=26 node demo/film/record_runtime_target_architecture.js
  * See narrate.py for the voice setup and record_film.js for the requirements.
  */
 'use strict';
@@ -30,7 +30,7 @@ const LINES = {
   ov2: { text: "The request path runs left to right: people, the edge, identity, the agent, IBM Agent Identity, and the bank's systems.",
          say: "The request path runs from left to right: the people, the internet edge, the workforce identity provider, the agent's control plane, I.B.M. Agent Identity, and the bank's systems, with HashiCorp Vault." },
   ov3: { text: 'Around it: suppliers, attackers, operations, pre-production, the admin plane, the SOC and resilience.',
-         say: 'Around the path sit the other layers: third parties, real attackers, bank operations, pre-production, the admin plane, the security operations centre, and resilience.' },
+         say: 'Around the path are the other layers: third parties, real attackers, bank operations, pre-production, the admin plane, the security operations centre, and resilience.' },
   ov4: { text: 'Across the top, ISPM and ITDR watch every identity, in every environment.',
          say: 'Across the top, posture management and threat detection, I.S.P.M. and I.T.D.R., watch every identity, in every environment.' },
   ov5: { text: 'Numbered arrows carry one request. Amber numbers are design choices. Red letters are real attacks.',
@@ -98,7 +98,7 @@ const LINES = {
   atkA: { text: "A · Bell, November 2026: an “agentic” attacker reached pre-production. Here, it follows production's rules.",
           say: "Now, four real attacks. A: Bell, in November twenty twenty-six. What Bell calls an agentic threat actor reached a pre-production system. Here, pre-production follows production's rules, and is watched like production." },
   atkB: { text: 'B · Swiss NCSC, November 2026: AI agents got in through default passwords and unpatched systems.',
-          say: "B: Switzerland's first confirmed attacks run by A.I. agents. They got in through default passwords, and unpatched internet-facing systems. Exposure management, and pass keys on every door, close those." },
+          say: "B: Switzerland's first confirmed attacks run by A.I. agents. They got in through default passwords, and unpatched internet-facing systems. Here, exposure management, and pass keys on every door, block both." },
   atkC: { text: "C · Chain IQ, June 2025: a supplier's breach leaked bank staff data. Suppliers here hold only what they need.",
           say: "C: Chain IQ, in June twenty twenty-five. A procurement supplier's breach leaked bank staff data. Here, suppliers hold only what they need, and come in through federation, with time limits." },
   atkD: { text: 'D · Revolut, 2026: fake police on a real government mailbox got customer data. The desk calls back first.',

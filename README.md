@@ -33,7 +33,7 @@ illustration, not IBM software.
 | `demo/film/agentic-runtime-security-step-by-step.mp4` | **The architecture film** (narrated, with chapter marks): the reference architecture explained step by step |
 | `demo/film/agentic-runtime-security-step-by-step-fr.mp4` | The same film in Canadian French, with the diagram, panels and narration in French |
 | `demo/film/record_runtime_architecture.js` | Re-records the architecture film, in English or French |
-| `demo/film/agentic-runtime-security-target-architecture.mp4` | **The target architecture film** (narrated, with chapter marks): one request through steps 1 to 8, the kill switches, resilience, the layers around the path, four real attacks (Bell, the Swiss NCSC cases, Chain IQ, Revolut) and the eight design choices |
+| `demo/film/agentic-runtime-security-target-architecture.mp4` | **The target architecture film** (narrated with Kokoro's `af_heart` voice, with chapter marks): one request through steps 1 to 8, the kill switches, resilience, the layers around the path, four real attacks (Bell, the Swiss NCSC cases, Chain IQ, Revolut) and the eight design choices |
 | `demo/film/record_runtime_target_architecture.js` | Re-records the target architecture film |
 | `demo/film/lib.js` | Stage, camera, captions, narration timing and encoding shared by both film scripts |
 | `demo/run.py` | Terminal narrator that prints the attack with controls OFF, then ON |
@@ -68,7 +68,7 @@ of this repository.
 
 ### Narration
 
-Every narrated film is spoken by Kyutai's
+The other narrated films are spoken by Kyutai's
 [Pocket TTS](https://huggingface.co/kyutai/pocket-tts-without-voice-cloning), which runs on
 a CPU and sounds far more natural than the first takes. In a Python 3.10+ environment, run
 `pip install pocket-tts soundfile`, then point the film scripts at it:
@@ -80,7 +80,6 @@ FILM_TTS_LANGUAGE=english FILM_VOICE=alba FILM_TTS_MAX_PAUSE=0.5 node demo/film/
 FILM_TTS_LANGUAGE=english FILM_VOICE=alba FILM_TTS_MAX_PAUSE=0.5 node demo/film/record_film.js demo/film/the-agent-that-went-rogue-narrated.mp4
 FILM_TTS_LANGUAGE=english FILM_VOICE=alba FILM_TTS_MAX_PAUSE=0.5 node demo/film/record_fraud_ring.js
 FILM_TTS_LANGUAGE=english FILM_VOICE=alba FILM_TTS_MAX_PAUSE=0.5 node demo/film/record_runtime_architecture.js
-FILM_TTS_LANGUAGE=english FILM_VOICE=alba FILM_TTS_MAX_PAUSE=0.5 node demo/film/record_runtime_target_architecture.js
 # Canadian French
 FILM_LANG=fr FILM_TTS_LANGUAGE=french_24l FILM_VOICE=estelle node demo/film/record_identity_explained.js
 FILM_LANG=fr FILM_TTS_LANGUAGE=french_24l FILM_VOICE=estelle node demo/film/record_fraud_ring.js
@@ -96,7 +95,12 @@ runs with captions only.
 The narration runs on your machine, so the script text never goes to an outside service.
 `narrate.py` also still speaks with [Kokoro](https://github.com/thewh1teagle/kokoro-onnx)
 (`FILM_TTS=kokoro`, the default, with `KOKORO_MODEL`, `KOKORO_VOICES` and a voice such as
-`af_heart`); see its header for the setup.
+`af_heart`); see its header for the setup. The target architecture film is narrated this way:
+
+```bash
+KOKORO_MODEL=/path/to/kokoro-v1.0.onnx KOKORO_VOICES=/path/to/voices-v1.0.bin FILM_VOICE=af_heart \
+  FILM_PYTHON=/path/to/venv/bin/python FILM_CRF=26 node demo/film/record_runtime_target_architecture.js
+```
 
 ## The story in one line
 
@@ -106,7 +110,9 @@ exposed and **$430,000** moves to an account no customer asked to fund. With con
 
 ## Credits
 
-The narration is spoken by [Pocket TTS](https://huggingface.co/kyutai/pocket-tts-without-voice-cloning)
+The target architecture film is narrated by [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0),
+run through [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx), with the `af_heart` voice. The other
+narration is spoken by [Pocket TTS](https://huggingface.co/kyutai/pocket-tts-without-voice-cloning)
 from Kyutai (weights under CC BY 4.0). The English voice, `alba`, is voice actor Alba MacKenna's,
 under CC BY 4.0. The French voice, `estelle`, is a Kyutai recording under CC0. See
 [kyutai/tts-voices](https://huggingface.co/kyutai/tts-voices) for both.
