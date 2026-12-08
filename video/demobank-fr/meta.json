@@ -1,1 +1,34 @@
-{"output": "demobank-apic-verify-fr.mp4"}
+{
+ "output": "demobank-apic-verify-fr.mp4",
+ "english_terms": [
+  "IBM API Connect",
+  "API Connect",
+  "IBM Verify",
+  "Verify Governance",
+  "Verify Identity Protection",
+  "IBM Agent Identity",
+  "Verify",
+  "DataPower Gateway",
+  "API Manager",
+  "Payments API",
+  "Accounts API",
+  "API gateway",
+  "gateway",
+  "backend",
+  "Okta",
+  "Entra ID",
+  "Active Directory",
+  "SailPoint",
+  "CyberArk",
+  "BeyondTrust",
+  "SaaS",
+  "DemoBank",
+  "fintech",
+  "passkeys",
+  "passkey",
+  "password spraying",
+  "IBM",
+  "Sass",
+  "IdP"
+ ]
+}

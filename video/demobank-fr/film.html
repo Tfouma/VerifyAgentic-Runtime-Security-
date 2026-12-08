@@ -91,19 +91,19 @@ td.v{color:var(--green);font-weight:600}
   <div class="storyrow">
     <div class="cons">
       <div class="b" data-k="0">Application mobile<small>clients particuliers</small></div>
-      <div class="b" data-k="1">Partenaires fintech<small>inscrits via le portail développeurs</small></div>
+      <div class="b" data-k="1">Partenaires fintech<small>inscrits via le Developer Portal</small></div>
       <div class="b" data-k="2">Assistant de paiement IA<small>agit pour les conseillers</small></div>
     </div>
     <div class="arrow" data-k="3">→</div>
-    <div class="b blue" data-k="3" style="width:400px;padding:30px">IBM API Connect<small>Passerelle DataPower</small></div>
+    <div class="b blue" data-k="3" style="width:400px;padding:30px">IBM API Connect<small>DataPower Gateway</small></div>
     <div class="arrow" data-k="4">→</div>
     <div class="cons" style="width:380px">
-      <div class="b purple" data-k="4">API Paiements</div>
-      <div class="b purple" data-k="4">API Comptes</div>
-      <div class="b" data-k="4">Système bancaire central</div>
+      <div class="b purple" data-k="4">Payments API</div>
+      <div class="b purple" data-k="4">Accounts API</div>
+      <div class="b" data-k="4">Core Banking</div>
     </div>
   </div>
-  <div class="banner" id="story-banner">Mêmes API · même passerelle · mêmes systèmes dorsaux. Seule la couche d'identité change.</div>
+  <div class="banner" id="story-banner">Mêmes API · même gateway · même backend. Seule la couche d'identité change.</div>
 </section>
 
 <section class="scene" id="s-without">
@@ -115,15 +115,15 @@ td.v{color:var(--green);font-weight:600}
     <div class="b" id="a-app" style="left:25px;top:300px;width:280px">App mobile / partenaire</div>
     <div class="b red" id="a-agent" style="left:25px;top:490px;width:280px">Agent IA<small>clé d'API statique</small></div>
     <div class="grp blue" style="left:420px;top:40px;width:520px;height:420px"><i>IBM API Connect</i></div>
-    <div class="b blue" id="a-portal" style="left:460px;top:110px;width:440px">Portail développeurs</div>
+    <div class="b blue" id="a-portal" style="left:460px;top:110px;width:440px">Developer Portal</div>
     <div class="b blue" id="a-mgr" style="left:460px;top:210px;width:440px">API Manager</div>
-    <div class="b blue" id="a-gw" style="left:460px;top:320px;width:440px">Passerelle DataPower<small>OAuth · JWT · clé d'API</small></div>
+    <div class="b blue" id="a-gw" style="left:460px;top:320px;width:440px">DataPower Gateway<small>OAuth · JWT · clé d'API</small></div>
     <div class="grp red" id="a-stack" style="left:1040px;top:0;width:640px;height:520px"><i>Pile d'identité fragmentée</i></div>
     <div class="b" id="a-okta" style="left:1075px;top:70px;width:570px" data-k="0">Okta / Entra ID / Ping<small>OAuth / OIDC tiers</small></div>
     <div class="b" id="a-ad" style="left:1075px;top:180px;width:570px" data-k="1">Microsoft AD / LDAP</div>
     <div class="b" id="a-sp" style="left:1075px;top:280px;width:570px" data-k="2">SailPoint<small>gouvernance, séparée</small></div>
     <div class="b" id="a-pam" style="left:1075px;top:390px;width:570px" data-k="3">CyberArk / BeyondTrust<small>coffre-fort, séparé</small></div>
-    <div class="b purple" id="a-be" style="left:1180px;top:590px;width:500px">API dorsales<small>système central · paiements</small></div>
+    <div class="b purple" id="a-be" style="left:1180px;top:590px;width:500px">Backend APIs<small>système central · paiements</small></div>
     <div class="ok" id="a-ok" style="left:590px;top:470px">✓ jeton actif</div>
     <div class="blind" data-k="0" style="left:380px;top:560px">Aucun contexte de risque sur les appels</div>
     <div class="blind" data-k="1" style="left:380px;top:625px">Agents = comptes de service anonymes</div>
@@ -139,7 +139,7 @@ td.v{color:var(--green);font-weight:600}
     <div class="grp grey" style="left:0;top:250px;width:330px;height:460px"><i>Consommateurs</i></div>
     <div class="b green" id="b-agent" style="left:25px;top:310px;width:280px">Agent IA<small>identité enregistrée</small></div>
     <div class="b" id="b-app" style="left:25px;top:450px;width:280px">App mobile / partenaire</div>
-    <div class="b" id="b-dev" style="left:25px;top:580px;width:280px">Développeur partenaire<small>clé d'accès</small></div>
+    <div class="b" id="b-dev" style="left:25px;top:580px;width:280px">Développeur partenaire<small>passkey</small></div>
     <div class="grp green" id="b-verify" style="left:560px;top:0;width:780px;height:400px"><i>IBM Verify</i></div>
     <div class="b green" id="b-itdr" style="left:590px;top:55px;width:360px" data-k="4">Verify Identity Protection<small>ITDR + ISPM</small></div>
     <div class="b green" id="b-aid" style="left:590px;top:170px;width:360px" data-k="2">IBM Agent Identity<small>registre d'agents · délégation</small></div>
@@ -147,9 +147,9 @@ td.v{color:var(--green);font-weight:600}
     <div class="b green" id="b-saas" style="left:1010px;top:165px;width:300px;padding:22px 16px" data-k="1">Verify SaaS<small>OIDC / OAuth<br>accès adaptatif<br>échange de jetons<br>DPoP / mTLS</small></div>
     <div class="b dash" id="b-old" style="left:1400px;top:20px;width:280px" data-k="4">IdP existants<small>conservés pendant la transition<br>Okta · Entra ID · AD<br>Ping · PAM</small></div>
     <div class="grp blue" style="left:470px;top:460px;width:560px;height:250px"><i>IBM API Connect</i></div>
-    <div class="b blue" id="b-gw" style="left:500px;top:515px;width:500px">Passerelle DataPower<small>+ Interact Gateway (MCP)</small></div>
-    <div class="b blue" id="b-portal" style="left:500px;top:630px;width:500px;padding:10px">Portail développeurs</div>
-    <div class="b purple" id="b-be" style="left:1300px;top:540px;width:380px">API dorsales<small>système central · paiements</small></div>
+    <div class="b blue" id="b-gw" style="left:500px;top:515px;width:500px">DataPower Gateway<small>+ Interact Gateway (MCP)</small></div>
+    <div class="b blue" id="b-portal" style="left:500px;top:630px;width:500px;padding:10px">Developer Portal</div>
+    <div class="b purple" id="b-be" style="left:1300px;top:540px;width:380px">Backend APIs<small>système central · paiements</small></div>
   </div>
 </section>
 
@@ -170,7 +170,7 @@ td.v{color:var(--green);font-weight:600}
   <div class="bar"></div>
   <h1 style="font-size:76px">API Connect décide comment une API<br>est exposée et contrôlée.<br><span style="color:#a6c8ff">IBM Verify décide qui appelle,<br>avec quel risque, pour qui.</span></h1>
   <div class="cta"><div>Preuve de valeur : un flux de paiement</div><div>Vos fournisseurs d'identité restent en place</div><div>Consolidation progressive</div></div>
-  <p class="fine">DemoBank, ses employés et les montants sont fictifs. IBM Agent Identity est en préversion publique; les jetons liés à l'émetteur dépendent de la version de la passerelle. Confirmez la disponibilité et les licences avec votre équipe IBM.</p>
+  <p class="fine">DemoBank, ses employés et les montants sont fictifs. IBM Agent Identity est en préversion publique; les jetons liés à l'émetteur dépendent de la version de la gateway. Confirmez la disponibilité et les licences avec votre équipe IBM.</p>
 </section>
 
 <div class="cap"><p id="cap"></p></div>
@@ -187,14 +187,14 @@ const CHAP_OF = {s2:'s1',s3:'s1',s4:'s1',s5:'s1'};
 const r = (k, v, cls = '') => `<div class="r"><span>${k}</span><b class="${cls}">${v}</b></div>`;
 const SC = {
   s1: {num:'Scène 1', title:'Inscription d\'un partenaire',
-    a: r('Demande','FinPay Connect → Paiements Or') + r('Connexion','mot de passe + push (Okta)') + r('Approuvée par','jsmith · admin API Manager') + r('Responsable métier','—','bad') + r('Certifiée','jamais','bad'),
+    a: r('Demande','FinPay Connect → Payments Gold') + r('Connexion','mot de passe + push (Okta)') + r('Approuvée par','jsmith · admin API Manager') + r('Responsable métier','—','bad') + r('Certifiée','jamais','bad'),
     ao: 'Qui est responsable de cette décision ? Personne ne le sait.',
-    b: r('Demande','FinPay Connect → Paiements Or') + r('Connexion','clé d\'accès via IBM Verify','good') + r('Acheminée à','responsable Paiements · L. Chen','good') + r('Décision','approuvée · journalisée') + r('Prochaine certification','T1 2027'),
+    b: r('Demande','FinPay Connect → Payments Gold') + r('Connexion','passkey via IBM Verify','good') + r('Acheminée à','responsable Payments API · L. Chen','good') + r('Décision','approuvée · journalisée') + r('Prochaine certification','T1 2027'),
     bo: 'Inscription plus rapide. Approbations portées par le métier.'},
   s2: {num:'Scène 2', title:'Un paiement risqué de 45 000 $ CA',
     a: r('Virement','45 000 $ CA → nouveau bénéficiaire','hl') + r('Appareil','jamais vu') + r('Lieu','autre pays') + r('Jeton','valide ✓') + r('Résultat','200 · payé','bad') + r('Rejeu depuis un 2e client','200 · payé','bad'),
     ao: 'La fraude passe avec un jeton valide.',
-    b: r('Virement','45 000 $ CA → nouveau bénéficiaire','hl') + r('Score de risque','87 / 100 · élevé','bad') + r('Accès adaptatif Verify','clé d\'accès exigée','good') + r('Attaquant','ne peut pas s\'authentifier','good') + r('Rejeu depuis un 2e client','401 · jeton lié à un autre client','good'),
+    b: r('Virement','45 000 $ CA → nouveau bénéficiaire','hl') + r('Score de risque','87 / 100 · élevé','bad') + r('Verify Adaptive Access','passkey exigée','good') + r('Attaquant','ne peut pas s\'authentifier','good') + r('Rejeu depuis un 2e client','401 · jeton lié à un autre client','good'),
     bo: 'Fraude bloquée à l\'API. Aucune friction pour les clients légitimes.'},
   s3: {num:'Scène 3', title:'L\'agent IA effectue un paiement',
     a: `<div class="mono">10:42:07  POST /payments
@@ -216,7 +216,7 @@ const SC = {
   s4: {num:'Scène 4', title:'Une attaque d\'identité contre les API',
     a: `<div style="color:var(--dim);font-size:24px">SIEM · erreurs HTTP 401 par minute</div><div class="bars">${[4,5,3,6,4,5,7,30,62,88,95,80,71,40].map(h => `<div style="height:${h}%"></div>`).join('')}</div>`,
     ao: 'Un pic d\'erreurs. Aucune vue sur l\'identité.',
-    b: `<div class="chips">${['Pulvérisation de mots de passe sur le portail','Compte Okta sans MFA','Admin AD dormant réactivé','Compte de service svc-pay-sync','3 clients d\'API exposés'].map((c, i) => `<div class="chip" data-i="${i}">${c}</div>`).join('')}<div class="chip g" data-i="5">✓ Compte désactivé · clients d'API révoqués</div></div>`,
+    b: `<div class="chips">${['Password spraying sur le Developer Portal','Compte Okta sans MFA','Admin AD dormant réactivé','Compte de service svc-pay-sync','3 clients d\'API exposés'].map((c, i) => `<div class="chip" data-i="${i}">${c}</div>`).join('')}<div class="chip g" data-i="5">✓ Compte désactivé · clients d'API révoqués</div></div>`,
     bo: 'Détection et réponse multifournisseurs, depuis un seul endroit.'},
   s5: {num:'Scène 5', title:'Un départ, et l\'audit',
     a: r('Responsable','P. Martin') + r('Statut','a quitté la banque il y a 92 jours','bad') + r('Approbations actives','6','bad') + r('Secret client','actif · jamais renouvelé','bad') + r('Constat d\'audit','accès d\'API orphelins','bad'),
@@ -225,11 +225,11 @@ const SC = {
     bo: 'Une piste d\'audit propre. Aucun accès orphelin.'},
 };
 const VALS = [
-  ['Authentification','Ce que fournit chaque IdP tiers','Clés d\'accès, MFA et score de risque IA pour chaque consommateur'],
+  ['Authentification','Ce que fournit chaque IdP tiers','Passkeys, MFA et score de risque IA pour chaque consommateur'],
   ['Sécurité des jetons','Jetons au porteur; rejeu possible','Jetons de courte durée, liés à l\'émetteur'],
   ['Agents IA','Clés d\'API et comptes de service partagés','Agents enregistrés, jetons délégués, audit humain + agent'],
   ['Gouvernance','IGA déconnectée des abonnements API','Responsables et certifications couvrent applis et agents'],
-  ['Détection des menaces','Erreurs de passerelle dans le SIEM','ITDR + ISPM sur Verify, IdP tiers, AD et PAM'],
+  ['Détection des menaces','Erreurs de gateway dans le SIEM','ITDR + ISPM sur Verify, IdP tiers, AD et PAM'],
   ['Déploiement','Dépend de chaque IdP SaaS','SaaS ou autogéré, adapté aux banques réglementées'],
 ];
 const VAL_LINE = [1, 2, 3, 4, 4, 5];
@@ -266,7 +266,7 @@ window.init = tl => {
     wire($('svg-b'), 'b-app', 'b-saas', 'connexion évaluée au risque', GR, false, 'r', 'b') +
     wire($('svg-b'), 'b-app', 'b-gw', '', G) +
     wire($('svg-b'), 'b-dev', 'b-portal', 'SSO OIDC', G) +
-    wire($('svg-b'), 'b-gw', 'b-saas', 'introspection + portée', B, false, 'r', 'b') +
+    wire($('svg-b'), 'b-gw', 'b-saas', 'introspection + scope', B, false, 'r', 'b') +
     wire($('svg-b'), 'b-gw', 'b-be', '', G) +
     wire($('svg-b'), 'b-aid', 'b-saas', '', GR) +
     wire($('svg-b'), 'b-gov', 'b-saas', '', GR, true) +

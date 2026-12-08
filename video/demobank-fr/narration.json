@@ -15,11 +15,11 @@
   "scene": "story",
   "lines": [
    {
-    "text": "L'application mobile, les partenaires fintech et l'assistant de paiement IA de DemoBank appellent tous ses API Paiements et Comptes.",
-    "say": "L'application mobile, les partenaires fintech et l'assistant de paiement i a de DemoBank appellent tous ses API Paiements et Comptes."
+    "text": "L'application mobile, les partenaires fintech et l'assistant de paiement IA de DemoBank appellent tous ses Payments API et Accounts API.",
+    "say": "L'application mobile, les partenaires fintech et l'assistant de paiement i a de DemoBank appellent tous ses Payments API et Accounts API."
    },
    {
-    "text": "On joue l'histoire deux fois. Mêmes API, même passerelle, mêmes systèmes dorsaux. Seule la couche d'identité change."
+    "text": "On joue l'histoire deux fois. Mêmes API, même gateway, même backend. Seule la couche d'identité change."
    }
   ]
  },
@@ -38,14 +38,14 @@
   "scene": "withverify",
   "lines": [
    {
-    "text": "Ajoutons maintenant IBM Verify autour de la même passerelle."
+    "text": "Ajoutons maintenant IBM Verify autour de la même DataPower Gateway."
    },
    {
-    "text": "Des clés d'accès et un risque adaptatif pour chaque consommateur, et des jetons de courte durée, liés à l'application qui les présente."
+    "text": "Des passkeys et de l'accès adaptatif pour chaque consommateur, et des jetons de courte durée, liés à l'application qui les présente."
    },
    {
-    "text": "Agent Identity enregistre chaque agent d'IA, Verify Governance décide qui peut s'abonner, et Identity Protection surveille tous les fournisseurs d'identité.",
-    "say": "Agent Identity enregistre chaque agent d'i a, Verify Governance décide qui peut s'abonner, et Identity Protection surveille tous les fournisseurs d'identité."
+    "text": "IBM Agent Identity enregistre chaque agent d'IA, Verify Governance décide des abonnements, et Verify Identity Protection surveille tous les IdP.",
+    "say": "IBM Agent Identity enregistre chaque agent d'i a, Verify Governance décide des abonnements, et Verify Identity Protection surveille tous les IdP."
    }
   ]
  },
@@ -59,7 +59,7 @@
     "text": "Sans Verify, n'importe quel administrateur d'API Manager approuve l'abonnement."
    },
    {
-    "text": "Avec Verify : connexion par clé d'accès, et approbation par le responsable désigné, journalisée et certifiable."
+    "text": "Avec Verify : connexion par passkey, et approbation par le responsable désigné, journalisée et certifiable."
    }
   ]
  },
@@ -74,7 +74,7 @@
     "text": "Sans Verify, un jeton valide suffit, et un jeton rejoué fonctionne aussi."
    },
    {
-    "text": "Avec Verify, le score de risque impose une authentification renforcée par clé d'accès, et le jeton rejoué est refusé."
+    "text": "Avec Verify, le score de risque impose une authentification renforcée par passkey, et le jeton rejoué est refusé."
    }
   ]
  },
@@ -98,14 +98,14 @@
   "scene": "s4",
   "lines": [
    {
-    "text": "Scène quatre : une attaque par pulvérisation de mots de passe, et un administrateur Active Directory dormant réactivé."
+    "text": "Scène quatre : une attaque par password spraying, et un administrateur Active Directory dormant réactivé."
    },
    {
     "text": "Sans Verify, l'équipe de sécurité voit un pic d'erreurs 401.",
     "say": "Sans Verify, l'équipe de sécurité voit un pic d'erreurs quatre cent un."
    },
    {
-    "text": "Avec Identity Protection, elle voit tout le chemin d'attaque, à travers Okta, Active Directory et Verify, et réagit depuis un seul endroit."
+    "text": "Avec Verify Identity Protection, elle voit tout le chemin d'attaque, à travers Okta, Active Directory et Verify, et réagit depuis un seul endroit."
    }
   ]
  },
@@ -127,10 +127,10 @@
   "scene": "values",
   "lines": [
    {
-    "text": "Le résultat : une seule trame d'identité autour de la passerelle que vous avez déjà."
+    "text": "Le résultat : une seule trame d'identité autour de l'API gateway que vous avez déjà."
    },
    {
-    "text": "Clés d'accès et score de risque pour chaque consommateur."
+    "text": "Passkeys et score de risque pour chaque consommateur."
    },
    {
     "text": "Des jetons qui ne peuvent pas être rejoués."
@@ -144,7 +144,7 @@
    },
    {
     "text": "En SaaS ou autogéré, pour répondre aux exigences d'une banque réglementée.",
-    "say": "En sasse ou autogéré, pour répondre aux exigences d'une banque réglementée."
+    "say": "En Sass ou autogéré, pour répondre aux exigences d'une banque réglementée."
    }
   ]
  },

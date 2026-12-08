@@ -98,9 +98,9 @@ node video/render.js video/demobank
 
 ## French version (Canadian French)
 
-`demobank-fr/out/demobank-apic-verify-fr.mp4` (3 min 9 s) is the same DemoBank film in Canadian French. Every on-screen label, the captions and the narration are translated. Amounts follow the Quebec convention (`45 000 $ CA`).
+`demobank-fr/out/demobank-apic-verify-fr.mp4` (3 min 3 s) is the same DemoBank film in Canadian French. Every on-screen label, the captions and the narration are translated. Amounts follow the Quebec convention (`45 000 $ CA`).
 
-The narrator is Kokoro's French female voice `ff_siwis`, because Heart is English only. A few words carry a spoken form in `narration.json` so the voice reads them correctly. For example, "IA" is spoken as "i a" and amounts are spelled out.
+The narrator is Kokoro's French female voice `ff_siwis`, because Heart is English only. Product names and usual English terms (IBM Verify, API Connect, DataPower Gateway, Developer Portal, SaaS, passkey…) stay in English on screen and are spoken with English pronunciation: `meta.json` lists them as `english_terms`, and `tts_kokoro.py` phonemizes those words as English inside the French sentence. A few lines also carry a spoken form in `narration.json`, such as "i a" for "IA" and amounts spelled out.
 
 ```bash
 KOKORO_PY=/tmp/kokoro/bin/python KOKORO_DIR=/tmp/kokoro KOKORO_VOICE=ff_siwis KOKORO_LANG=fr-fr KOKORO_SPEED=1.15 python3 -m video.build_audio video/demobank-fr

@@ -31,6 +31,7 @@ HERE = Path(__file__).resolve().parent
 # Optional argument: a story folder with its own narration.json (default: video/).
 STORY = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else HERE
 OUT = STORY / "out"
+META = json.loads((STORY / "meta.json").read_text()) if (STORY / "meta.json").exists() else {}
 GAP, SCENE_PAD, LEAD_IN, TAIL = 0.3, 0.9, 0.8, 2.5
 
 
@@ -42,6 +43,7 @@ def _synthesise(jobs: list[tuple[str, Path]]) -> str:
             "model_dir": os.environ["KOKORO_DIR"], "voice": os.environ.get("KOKORO_VOICE", "af_heart"),
             "speed": float(os.environ.get("KOKORO_SPEED", "1.0")),
             "lang": os.environ.get("KOKORO_LANG", "en-us"),
+            "english_terms": META.get("english_terms", []),
             "lines": [{"text": t, "path": str(p)} for t, p in jobs]}))
         subprocess.run([os.environ["KOKORO_PY"], str(HERE / "tts_kokoro.py"), str(spec)], check=True)
         spec.unlink()
