@@ -29,6 +29,13 @@
   "password spraying",
   "IBM",
   "Sass",
-  "IdP"
+  "IdP",
+  "Developer Portal",
+  "Backend APIs",
+  "SSO",
+  "OIDC",
+  "DPoP",
+  "MCP",
+  "scope"
  ]
 }

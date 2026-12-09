@@ -39,6 +39,8 @@ h2{font-size:58px;line-height:1.05;letter-spacing:-.02em;font-weight:700}
 .grp.green{border-color:var(--green)}.grp.green i{color:var(--green)}
 .grp.grey{border-color:var(--line);border-style:dashed}.grp.grey i{color:var(--dim)}
 .blind{position:absolute;background:var(--red);color:#fff;font-size:23px;font-weight:700;padding:9px 16px;border-radius:6px;white-space:nowrap}
+.fstep{margin-left:auto;font-size:26px;font-weight:700;padding:10px 20px;border-radius:6px;background:var(--amber);color:#121619;opacity:0;white-space:nowrap}
+.dia .b,.dia .grp,.dia .w{transition:none}
 .ok{position:absolute;background:var(--green-bg);color:var(--green);font-size:22px;font-weight:700;padding:6px 14px;border-radius:6px;white-space:nowrap}
 /* story */
 .cons{display:flex;flex-direction:column;gap:24px;width:520px}
@@ -107,7 +109,7 @@ td.v{color:var(--green);font-weight:600}
 </section>
 
 <section class="scene" id="s-without">
-  <div class="head"><span class="tag red">Sans IBM Verify</span><h2>Une pile d'identité fragmentée</h2></div>
+  <div class="head"><span class="tag red">Sans IBM Verify</span><h2>Une pile d'identité fragmentée</h2><span class="fstep" id="fstep-a"></span></div>
   <div class="dia" id="dia-a">
     <svg id="svg-a"></svg>
     <div class="grp grey" style="left:0;top:40px;width:330px;height:620px"><i>Consommateurs</i></div>
@@ -133,7 +135,7 @@ td.v{color:var(--green);font-weight:600}
 </section>
 
 <section class="scene" id="s-withverify">
-  <div class="head"><span class="tag green">Avec IBM Verify</span><h2>Verify, plan de contrôle des identités</h2></div>
+  <div class="head"><span class="tag green">Avec IBM Verify</span><h2>Verify, plan de contrôle des identités</h2><span class="fstep" id="fstep-b"></span></div>
   <div class="dia" id="dia-b">
     <svg id="svg-b"></svg>
     <div class="grp grey" style="left:0;top:250px;width:330px;height:460px"><i>Consommateurs</i></div>
@@ -180,9 +182,36 @@ td.v{color:var(--green);font-weight:600}
 const $ = id => document.getElementById(id);
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const ease = x => { x = clamp(x); return 1 - (1 - x) ** 3; };
-let TL = null, S = {};
+let TL = null, S = {}, SPAN = {};
 const CHAPTERS = [['story','L\'histoire'],['without','Sans Verify'],['withverify','Avec Verify'],['s1','Cinq scènes'],['values','La valeur']];
-const CHAP_OF = {s2:'s1',s3:'s1',s4:'s1',s5:'s1'};
+const CHAP_OF = {s2:'s1',s3:'s1',s4:'s1',s5:'s1',flowa:'without',flowb:'withverify'};
+// a flow scene plays on the diagram of the scene before it
+const SECTION_OF = {flowa:'without', flowb:'withverify'};
+
+// flow walkthroughs: one step per narration line (boxes and wires that stay lit)
+const FLOWS = {
+  flowa: {dia:'dia-a', pill:'fstep-a', steps:[
+    {p:'Flux 1 · Développeur', on:['a-dev','a-portal','a-okta','a-dev-a-portal','a-portal-a-okta']},
+    {p:'Flux 1 · Abonnement', on:['a-portal','a-mgr','a-sp','a-portal-a-mgr']},
+    {p:'Flux 2 · Application mobile', on:['a-app','a-okta','a-gw','a-app-a-okta','a-app-a-gw']},
+    {p:'Flux 2 · Introspection', on:['a-gw','a-okta','a-ok','a-gw-a-okta']},
+    {p:'Flux 2 · Backend', on:['a-gw','a-be','a-gw-a-be']},
+    {p:'Flux 3 · Agent IA', on:['a-agent','a-gw','a-agent-a-gw']},
+    {p:'Comptes à privilèges', on:['a-okta','a-ad','a-sp','a-pam','a-okta-a-ad']},
+    {p:'', all:true, blind:true}]},
+  flowb: {dia:'dia-b', pill:'fstep-b', steps:[
+    {p:'Flux 1 · Développeur', on:['b-dev','b-portal','b-saas','b-dev-b-portal','b-portal-b-saas']},
+    {p:'Flux 1 · Abonnement', on:['b-portal','b-gov','b-portal-b-gov']},
+    {p:'Flux 2 · Connexion', on:['b-app','b-saas','b-app-b-saas']},
+    {p:'Flux 2 · Appel API', on:['b-app','b-gw','b-app-b-gw']},
+    {p:'Flux 2 · Introspection', on:['b-gw','b-saas','b-be','b-gw-b-saas','b-gw-b-be']},
+    {p:'Flux 3 · Agent IA', on:['b-agent','b-aid','b-agent-b-aid']},
+    {p:'Flux 3 · Délégation', on:['b-agent','b-aid','b-saas','b-agent-b-aid','b-aid-b-saas']},
+    {p:'Flux 3 · Appel de l\'agent', on:['b-agent','b-gw','b-be','b-agent-b-gw','b-gw-b-be']},
+    {p:'Flux 4 · Gouvernance', on:['b-gov','b-saas','b-gov-b-saas']},
+    {p:'Flux 5 · Détection', on:['b-itdr','b-old','b-saas','b-itdr-b-old']},
+    {p:'', all:true}]},
+};
 
 const r = (k, v, cls = '') => `<div class="r"><span>${k}</span><b class="${cls}">${v}</b></div>`;
 const SC = {
@@ -234,14 +263,14 @@ const VALS = [
 ];
 const VAL_LINE = [1, 2, 3, 4, 4, 5];
 
-function wire(svg, a, b, label, color, dash, sa = 'r', sb = 'l') {
+function wire(svg, a, b, label, color, dash, sa = 'r', sb = 'l', hidden = false) {
   const box = svg.parentElement.getBoundingClientRect();
   const p = (id, s) => { const e = $(id).getBoundingClientRect(), x0 = e.left - box.left, y0 = e.top - box.top;
     return {l:[x0, y0 + e.height / 2], r:[x0 + e.width, y0 + e.height / 2], t:[x0 + e.width / 2, y0], b:[x0 + e.width / 2, y0 + e.height]}[s]; };
   const [x1, y1] = p(a, sa), [x2, y2] = p(b, sb);
   const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
   const d = (sa === 'r' || sa === 'l') && (sb === 'r' || sb === 'l') ? `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}` : `M${x1},${y1} C${x1},${my} ${x2},${my} ${x2},${y2}`;
-  return `<g class="w" data-w="${a}-${b}"><path d="${d}" fill="none" stroke="${color}" stroke-width="3.5" ${dash ? 'stroke-dasharray="9 7"' : ''} marker-end="url(#ah-${color.replace('#', '')})"/>${label ? `<text x="${mx}" y="${my - 12}" text-anchor="middle" style="paint-order:stroke;stroke:#121619;stroke-width:6px">${label}</text>` : ''}</g>`;
+  return `<g class="w${hidden ? ' x' : ''}" data-w="${a}-${b}" data-c="${color}"><path d="${d}" fill="none" stroke="${color}" stroke-width="3.5" ${dash ? 'stroke-dasharray="9 7"' : ''} marker-end="url(#ah-${color.replace('#', '')})"/>${label ? `<text x="${mx}" y="${my - 12}" text-anchor="middle" style="paint-order:stroke;stroke:#121619;stroke-width:6px">${label}</text>` : ''}<circle class="pk" r="9" fill="${color}" stroke="#fff" stroke-width="3" opacity="0"/></g>`;
 }
 const markers = cs => `<defs>${cs.map(c => `<marker id="ah-${c.replace('#', '')}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="${c}"/></marker>`).join('')}</defs>`;
 
@@ -259,7 +288,9 @@ window.init = tl => {
     wire($('svg-a'), 'a-portal', 'a-okta', '', G, true) +
     wire($('svg-a'), 'a-gw', 'a-okta', 'introspection', G) +
     wire($('svg-a'), 'a-gw', 'a-be', '', G, false, 'b', 'l') +
-    wire($('svg-a'), 'a-okta', 'a-ad', '', G, true, 'r', 'r');
+    wire($('svg-a'), 'a-okta', 'a-ad', '', G, true, 'r', 'r') +
+    wire($('svg-a'), 'a-portal', 'a-mgr', '', G, false, 'b', 't', true) +
+    wire($('svg-a'), 'a-app', 'a-okta', '', G, false, 't', 'l', true);
   $('svg-b').innerHTML = markers([G, GR, B]) +
     wire($('svg-b'), 'b-agent', 'b-aid', 'enregistrement', GR) +
     wire($('svg-b'), 'b-agent', 'b-gw', '', G) +
@@ -270,7 +301,12 @@ window.init = tl => {
     wire($('svg-b'), 'b-gw', 'b-be', '', G) +
     wire($('svg-b'), 'b-aid', 'b-saas', '', GR) +
     wire($('svg-b'), 'b-gov', 'b-saas', '', GR, true) +
-    wire($('svg-b'), 'b-itdr', 'b-old', 'surveillance', GR);
+    wire($('svg-b'), 'b-itdr', 'b-old', 'surveillance', GR) +
+    wire($('svg-b'), 'b-portal', 'b-saas', '', GR, false, 'r', 'b', true) +
+    wire($('svg-b'), 'b-portal', 'b-gov', '', GR, false, 'l', 'l', true);
+  // a section stays up for its own scene and the flow scene that follows it
+  TL.scenes.forEach(sc => { const k = SECTION_OF[sc.scene] || sc.scene, sp = SPAN[k];
+    SPAN[k] = sp ? {start: Math.min(sp.start, sc.start), end: Math.max(sp.end, sc.end)} : {start: sc.start, end: sc.end}; });
 };
 
 const line = (sc, i) => S[sc].lines[Math.min(i, S[sc].lines.length - 1)];
@@ -281,9 +317,9 @@ const show = (el, o, dy = 20) => { el.style.opacity = o; el.style.transform = `t
 
 window.render = t => {
   if (!TL) return;
-  TL.scenes.forEach(sc => {
-    if (/^s\d$/.test(sc.scene)) return;
-    const el = $('s-' + sc.scene), a = ease((t - sc.start) / .6), b = ease((sc.end - t) / .5);
+  Object.entries(SPAN).forEach(([k, sc]) => {
+    if (/^s\d$/.test(k)) return;
+    const el = $('s-' + k), a = ease((t - sc.start) / .6), b = ease((sc.end - t) / .5);
     el.style.opacity = Math.min(a, b); el.style.transform = `translateY(${(1 - a) * 24}px)`;
   });
   const now = TL.scenes.find(s => t >= s.start && t < s.end) || TL.scenes[TL.scenes.length - 1];
@@ -310,6 +346,40 @@ window.render = t => {
   });
   const wv = {'b-agent-b-aid':[2,0], 'b-aid-b-saas':[2,0], 'b-app-b-saas':[1,0], 'b-app-b-gw':[1,0], 'b-gw-b-saas':[1,1], 'b-agent-b-gw':[2,0], 'b-gov-b-saas':[2,1], 'b-itdr-b-old':[2,2]};
   document.querySelectorAll('#svg-b .w').forEach(g => { const m = wv[g.dataset.w]; g.style.opacity = m ? (m[0] === 1 ? after(t, 'withverify', 1) : spread(t, 'withverify', 2, m[1], 3)) : .9; });
+
+  // flow walkthroughs override the diagram state
+  document.querySelectorAll('.w.x').forEach(g => g.style.opacity = 0);
+  document.querySelectorAll('.dia .b:not([data-k])').forEach(el => el.style.opacity = 1);
+  document.querySelectorAll('.dia .grp').forEach(el => el.style.opacity = el.id === 'b-verify' ? el.style.opacity : 1);
+  document.querySelectorAll('.pk').forEach(c => c.setAttribute('opacity', 0));
+  ['fstep-a', 'fstep-b'].forEach(id => $(id).style.opacity = 0);
+  Object.entries(FLOWS).forEach(([name, F]) => {
+    const sc = S[name];
+    if (!sc || t < sc.start || t >= sc.end) return;
+    const dia = $(F.dia), ls = sc.lines;
+    let i = 0; ls.forEach((l, j) => { if (t >= l.start - .25) i = j; });
+    const st = F.steps[Math.min(i, F.steps.length - 1)], prev = i > 0 ? F.steps[i - 1] : {all:true};
+    const k = ease((t - ls[i].start + .25) / .45);
+    const lit = (s, id) => s.all || s.on.includes(id);
+    const mix = (id, lo) => { const a = lit(prev, id) ? 1 : lo, b = lit(st, id) ? 1 : lo; return a + (b - a) * k; };
+    dia.querySelectorAll('.b').forEach(el => el.style.opacity = mix(el.id, .14));
+    dia.querySelectorAll('.grp').forEach(el => el.style.opacity = st.all ? 1 : .45);
+    dia.querySelectorAll('.w').forEach(g => {
+      const hid = g.classList.contains('x'), on = lit(st, g.dataset.w) && !(st.all && hid);
+      const was = lit(prev, g.dataset.w) && !(prev.all && hid);
+      const lo = hid ? 0 : .08, a = was ? 1 : lo, b = on ? 1 : lo;
+      g.style.opacity = a + (b - a) * k;
+      const c = g.querySelector('.pk'), p = g.querySelector('path');
+      if (on && !st.all) {
+        const L = p.getTotalLength(), f = ((t - ls[i].start) % 1.8) / 1.8, pt = p.getPointAtLength(L * ease(f));
+        c.setAttribute('cx', pt.x); c.setAttribute('cy', pt.y); c.setAttribute('opacity', k * (f < .9 ? 1 : (1 - f) * 10));
+      }
+    });
+    dia.querySelectorAll('.blind').forEach(el => show(el, st.blind ? k : 0, 10));
+    const ok = dia.querySelector('.ok'); if (ok) ok.style.opacity = st.all || st.on.includes(ok.id) ? 1 : .1;
+    const pill = $(F.pill);
+    if (st.p) { pill.textContent = st.p; pill.style.opacity = Math.min(ease((t - sc.start) / .5), ease((sc.end - t) / .4)); }
+  });
 
   // five scenes share one stage
   const sc = ['s1','s2','s3','s4','s5'].find(k => t >= S[k].start && t < S[k].end);

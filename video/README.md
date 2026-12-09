@@ -98,7 +98,7 @@ node video/render.js video/demobank
 
 ## French version (Canadian French)
 
-`demobank-fr/out/demobank-apic-verify-fr.mp4` (3 min 3 s) is the same DemoBank film in Canadian French. Every on-screen label, the captions and the narration are translated. Amounts follow the Quebec convention (`45 000 $ CA`).
+`demobank-fr/out/demobank-apic-verify-fr.mp4` (5 min) is the DemoBank film in Canadian French, extended with two flow walkthroughs: after each architecture diagram, the narration follows every flow step by step (developer onboarding, mobile app call, AI agent, then governance and detection with Verify). Only the boxes and wires of the current step stay lit, a dot travels along each wire, and a label names the step. The steps are defined in `FLOWS` in `film.html`, one per narration line of the `flowa` and `flowb` scenes. Every on-screen label, the captions and the narration are translated. Amounts follow the Quebec convention (`45 000 $ CA`).
 
 The narrator is Kokoro's French female voice `ff_siwis`, because Heart is English only. Product names and usual English terms (IBM Verify, API Connect, DataPower Gateway, Developer Portal, SaaS, passkey…) stay in English on screen and are spoken with English pronunciation: `meta.json` lists them as `english_terms`, and `tts_kokoro.py` phonemizes those words as English inside the French sentence. A few lines also carry a spoken form in `narration.json`, such as "i a" for "IA" and amounts spelled out.
 

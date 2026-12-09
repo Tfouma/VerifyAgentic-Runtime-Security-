@@ -35,6 +35,36 @@
   ]
  },
  {
+  "scene": "flowa",
+  "lines": [
+   {
+    "text": "Premier flux : le développeur partenaire se connecte au Developer Portal, avec un compte fédéré par Okta."
+   },
+   {
+    "text": "Il s'abonne à la Payments API. Un administrateur d'API Manager approuve, sans aucun lien avec SailPoint."
+   },
+   {
+    "text": "Deuxième flux : l'application mobile obtient un jeton auprès d'Okta, puis appelle la DataPower Gateway."
+   },
+   {
+    "text": "La gateway valide le jeton par introspection. Le jeton est actif : l'appel passe."
+   },
+   {
+    "text": "L'appel atteint les Backend APIs. Personne n'a évalué l'appareil, le lieu ou le montant."
+   },
+   {
+    "text": "Troisième flux : l'agent IA présente une clé d'API statique. La gateway vérifie la clé, pas l'agent, ni l'humain pour qui il agit.",
+    "say": "Troisième flux : l'agent i a présente une clé d'API statique. La gateway vérifie la clé, pas l'agent, ni l'humain pour qui il agit."
+   },
+   {
+    "text": "Les comptes à privilèges vivent à part, dans CyberArk. Quatre consoles, aucune vue d'ensemble."
+   },
+   {
+    "text": "Chaque flux fonctionne. Mais aucun ne relie l'identité, le risque et la gouvernance."
+   }
+  ]
+ },
+ {
   "scene": "withverify",
   "lines": [
    {
@@ -46,6 +76,45 @@
    {
     "text": "IBM Agent Identity enregistre chaque agent d'IA, Verify Governance décide des abonnements, et Verify Identity Protection surveille tous les IdP.",
     "say": "IBM Agent Identity enregistre chaque agent d'i a, Verify Governance décide des abonnements, et Verify Identity Protection surveille tous les IdP."
+   }
+  ]
+ },
+ {
+  "scene": "flowb",
+  "lines": [
+   {
+    "text": "Avec Verify, premier flux : le développeur se connecte au Developer Portal par SSO OIDC, avec une passkey IBM Verify."
+   },
+   {
+    "text": "Sa demande d'abonnement part vers Verify Governance, qui l'achemine au responsable métier de l'API."
+   },
+   {
+    "text": "Deuxième flux : l'application mobile se connecte à Verify. Verify évalue le risque, puis émet un jeton court, lié à l'application."
+   },
+   {
+    "text": "L'application appelle la DataPower Gateway avec ce jeton, et une preuve DPoP."
+   },
+   {
+    "text": "La gateway interroge Verify : jeton actif, bon client, bon scope. Alors seulement, l'appel atteint les Backend APIs."
+   },
+   {
+    "text": "Troisième flux : l'agent IA est enregistré dans IBM Agent Identity, avec un responsable humain.",
+    "say": "Troisième flux : l'agent i a est enregistré dans IBM Agent Identity, avec un responsable humain."
+   },
+   {
+    "text": "Pour aider une conseillère, l'agent échange son jeton auprès de Verify : il reçoit un jeton délégué, pour un seul client, valide cinq minutes."
+   },
+   {
+    "text": "La gateway vérifie l'agent et l'humain pour qui il agit, y compris pour les appels MCP."
+   },
+   {
+    "text": "Quatrième flux : Verify Governance garde les droits à jour. Un départ révoque les clients et les jetons dans Verify."
+   },
+   {
+    "text": "Cinquième flux : Verify Identity Protection surveille Verify et les IdP existants, et répond depuis un seul endroit."
+   },
+   {
+    "text": "Un seul plan de contrôle : chaque appel porte une identité, un niveau de risque et un responsable."
    }
   ]
  },

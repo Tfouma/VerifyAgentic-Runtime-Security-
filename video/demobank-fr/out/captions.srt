@@ -23,110 +23,186 @@ Aujourd'hui, API Connect s'appuie sur les outils d'identité déjà en place : O
 Les API sont protégées. Le problème, c'est ce que personne ne voit.
 
 7
-00:00:39,412 --> 00:00:43,380
-Ajoutons maintenant IBM Verify autour de la même DataPower Gateway.
+00:00:39,412 --> 00:00:45,023
+Premier flux : le développeur partenaire se connecte au Developer Portal, avec un compte fédéré par Okta.
 
 8
-00:00:43,680 --> 00:00:50,272
-Des passkeys et de l'accès adaptatif pour chaque consommateur, et des jetons de courte durée, liés à l'application qui les présente.
+00:00:45,323 --> 00:00:51,979
+Il s'abonne à la Payments API. Un administrateur d'API Manager approuve, sans aucun lien avec SailPoint.
 
 9
-00:00:50,572 --> 00:00:59,724
-IBM Agent Identity enregistre chaque agent d'IA, Verify Governance décide des abonnements, et Verify Identity Protection surveille tous les IdP.
+00:00:52,279 --> 00:00:57,996
+Deuxième flux : l'application mobile obtient un jeton auprès d'Okta, puis appelle la DataPower Gateway.
 
 10
-00:01:00,924 --> 00:01:02,929
-Scène un : un partenaire fintech s'inscrit.
+00:00:58,296 --> 00:01:02,861
+La gateway valide le jeton par introspection. Le jeton est actif : l'appel passe.
 
 11
-00:01:03,229 --> 00:01:07,603
-Sans Verify, n'importe quel administrateur d'API Manager approuve l'abonnement.
+00:01:03,161 --> 00:01:07,727
+L'appel atteint les Backend APIs. Personne n'a évalué l'appareil, le lieu ou le montant.
 
 12
-00:01:07,903 --> 00:01:14,004
-Avec Verify : connexion par passkey, et approbation par le responsable désigné, journalisée et certifiable.
+00:01:08,027 --> 00:01:14,747
+Troisième flux : l'agent IA présente une clé d'API statique. La gateway vérifie la clé, pas l'agent, ni l'humain pour qui il agit.
 
 13
-00:01:15,204 --> 00:01:20,025
-Scène deux : un virement de 45 000 $ CA, depuis un nouvel appareil, dans un autre pays.
+00:01:15,047 --> 00:01:19,804
+Les comptes à privilèges vivent à part, dans CyberArk. Quatre consoles, aucune vue d'ensemble.
 
 14
-00:01:20,325 --> 00:01:24,208
-Sans Verify, un jeton valide suffit, et un jeton rejoué fonctionne aussi.
+00:01:20,104 --> 00:01:24,328
+Chaque flux fonctionne. Mais aucun ne relie l'identité, le risque et la gouvernance.
 
 15
-00:01:24,508 --> 00:01:30,929
-Avec Verify, le score de risque impose une authentification renforcée par passkey, et le jeton rejoué est refusé.
+00:01:25,528 --> 00:01:29,496
+Ajoutons maintenant IBM Verify autour de la même DataPower Gateway.
 
 16
-00:01:32,129 --> 00:01:35,351
-Scène trois : l'assistant d'IA prépare un paiement pour une conseillère.
+00:01:29,796 --> 00:01:36,388
+Des passkeys et de l'accès adaptatif pour chaque consommateur, et des jetons de courte durée, liés à l'application qui les présente.
 
 17
-00:01:35,651 --> 00:01:40,963
-Sans Verify : une clé partagée qui ouvre tous les comptes, journalisée comme svc-payments-bot.
+00:01:36,688 --> 00:01:45,840
+IBM Agent Identity enregistre chaque agent d'IA, Verify Governance décide des abonnements, et Verify Identity Protection surveille tous les IdP.
 
 18
-00:01:41,263 --> 00:01:48,516
-Avec Verify : un jeton délégué pour un seul client, valide quelques minutes, journalisé comme « assistant de paiement, agissant pour Marie T. »
+00:01:47,040 --> 00:01:54,464
+Avec Verify, premier flux : le développeur se connecte au Developer Portal par SSO OIDC, avec une passkey IBM Verify.
 
 19
-00:01:49,716 --> 00:01:55,348
-Scène quatre : une attaque par password spraying, et un administrateur Active Directory dormant réactivé.
+00:01:54,764 --> 00:02:00,033
+Sa demande d'abonnement part vers Verify Governance, qui l'achemine au responsable métier de l'API.
 
 20
-00:01:55,648 --> 00:01:59,189
-Sans Verify, l'équipe de sécurité voit un pic d'erreurs 401.
+00:02:00,333 --> 00:02:07,629
+Deuxième flux : l'application mobile se connecte à Verify. Verify évalue le risque, puis émet un jeton court, lié à l'application.
 
 21
-00:01:59,489 --> 00:02:07,980
-Avec Verify Identity Protection, elle voit tout le chemin d'attaque, à travers Okta, Active Directory et Verify, et réagit depuis un seul endroit.
+00:02:07,929 --> 00:02:12,388
+L'application appelle la DataPower Gateway avec ce jeton, et une preuve DPoP.
 
 22
-00:02:09,180 --> 00:02:12,807
-Scène cinq : le responsable de l'API a quitté la banque il y a trois mois.
+00:02:12,688 --> 00:02:19,323
+La gateway interroge Verify : jeton actif, bon client, bon scope. Alors seulement, l'appel atteint les Backend APIs.
 
 23
-00:02:13,107 --> 00:02:16,691
-Sans Verify, ses approbations et le secret client sont toujours actifs.
+00:02:19,623 --> 00:02:25,148
+Troisième flux : l'agent IA est enregistré dans IBM Agent Identity, avec un responsable humain.
 
 24
-00:02:16,991 --> 00:02:24,372
-Avec Verify Governance, l'événement de départ retire le responsable, déclenche une nouvelle approbation, et révoque le client et ses jetons.
+00:02:25,448 --> 00:02:32,787
+Pour aider une conseillère, l'agent échange son jeton auprès de Verify : il reçoit un jeton délégué, pour un seul client, valide cinq minutes.
 
 25
-00:02:25,572 --> 00:02:30,244
-Le résultat : une seule trame d'identité autour de l'API gateway que vous avez déjà.
+00:02:33,087 --> 00:02:37,631
+La gateway vérifie l'agent et l'humain pour qui il agit, y compris pour les appels MCP.
 
 26
-00:02:30,544 --> 00:02:32,891
-Passkeys et score de risque pour chaque consommateur.
+00:02:37,931 --> 00:02:44,117
+Quatrième flux : Verify Governance garde les droits à jour. Un départ révoque les clients et les jetons dans Verify.
 
 27
-00:02:33,191 --> 00:02:35,068
-Des jetons qui ne peuvent pas être rejoués.
+00:02:44,417 --> 00:02:51,265
+Cinquième flux : Verify Identity Protection surveille Verify et les IdP existants, et répond depuis un seul endroit.
 
 28
-00:02:35,368 --> 00:02:37,736
-Des agents d'IA avec un humain dans chaque ligne d'audit.
+00:02:51,565 --> 00:02:56,664
+Un seul plan de contrôle : chaque appel porte une identité, un niveau de risque et un responsable.
 
 29
-00:02:38,036 --> 00:02:41,663
-Gouvernance et détection des menaces, chez tous les fournisseurs d'identité.
+00:02:57,864 --> 00:02:59,869
+Scène un : un partenaire fintech s'inscrit.
 
 30
-00:02:41,963 --> 00:02:45,781
-En SaaS ou autogéré, pour répondre aux exigences d'une banque réglementée.
+00:03:00,169 --> 00:03:04,543
+Sans Verify, n'importe quel administrateur d'API Manager approuve l'abonnement.
 
 31
-00:02:46,981 --> 00:02:50,416
-API Connect décide comment une API est exposée et contrôlée.
+00:03:04,843 --> 00:03:10,944
+Avec Verify : connexion par passkey, et approbation par le responsable désigné, journalisée et certifiable.
 
 32
-00:02:50,716 --> 00:02:55,964
-IBM Verify décide qui, ou quel agent, appelle vraiment, avec quel risque, et pour le compte de qui.
+00:03:12,144 --> 00:03:16,965
+Scène deux : un virement de 45 000 $ CA, depuis un nouvel appareil, dans un autre pays.
 
 33
-00:02:56,264 --> 00:02:58,867
+00:03:17,265 --> 00:03:21,148
+Sans Verify, un jeton valide suffit, et un jeton rejoué fonctionne aussi.
+
+34
+00:03:21,448 --> 00:03:27,869
+Avec Verify, le score de risque impose une authentification renforcée par passkey, et le jeton rejoué est refusé.
+
+35
+00:03:29,069 --> 00:03:32,291
+Scène trois : l'assistant d'IA prépare un paiement pour une conseillère.
+
+36
+00:03:32,591 --> 00:03:37,903
+Sans Verify : une clé partagée qui ouvre tous les comptes, journalisée comme svc-payments-bot.
+
+37
+00:03:38,203 --> 00:03:45,456
+Avec Verify : un jeton délégué pour un seul client, valide quelques minutes, journalisé comme « assistant de paiement, agissant pour Marie T. »
+
+38
+00:03:46,656 --> 00:03:52,288
+Scène quatre : une attaque par password spraying, et un administrateur Active Directory dormant réactivé.
+
+39
+00:03:52,588 --> 00:03:56,129
+Sans Verify, l'équipe de sécurité voit un pic d'erreurs 401.
+
+40
+00:03:56,429 --> 00:04:04,920
+Avec Verify Identity Protection, elle voit tout le chemin d'attaque, à travers Okta, Active Directory et Verify, et réagit depuis un seul endroit.
+
+41
+00:04:06,120 --> 00:04:09,747
+Scène cinq : le responsable de l'API a quitté la banque il y a trois mois.
+
+42
+00:04:10,047 --> 00:04:13,631
+Sans Verify, ses approbations et le secret client sont toujours actifs.
+
+43
+00:04:13,931 --> 00:04:21,312
+Avec Verify Governance, l'événement de départ retire le responsable, déclenche une nouvelle approbation, et révoque le client et ses jetons.
+
+44
+00:04:22,512 --> 00:04:27,184
+Le résultat : une seule trame d'identité autour de l'API gateway que vous avez déjà.
+
+45
+00:04:27,484 --> 00:04:29,831
+Passkeys et score de risque pour chaque consommateur.
+
+46
+00:04:30,131 --> 00:04:32,008
+Des jetons qui ne peuvent pas être rejoués.
+
+47
+00:04:32,308 --> 00:04:34,676
+Des agents d'IA avec un humain dans chaque ligne d'audit.
+
+48
+00:04:34,976 --> 00:04:38,603
+Gouvernance et détection des menaces, chez tous les fournisseurs d'identité.
+
+49
+00:04:38,903 --> 00:04:42,721
+En SaaS ou autogéré, pour répondre aux exigences d'une banque réglementée.
+
+50
+00:04:43,921 --> 00:04:47,356
+API Connect décide comment une API est exposée et contrôlée.
+
+51
+00:04:47,656 --> 00:04:52,904
+IBM Verify décide qui, ou quel agent, appelle vraiment, avec quel risque, et pour le compte de qui.
+
+52
+00:04:53,204 --> 00:04:55,807
 Commencez par une preuve de valeur sur un flux de paiement.
 
