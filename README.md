@@ -20,6 +20,7 @@ illustration, not IBM software.
 | `demo/guardrail.py` | Simulated runtime control layer (agent identity, delegated mandate, per-action policy, quarantine) |
 | `demo/agents.py` | The three scripted agents |
 | `demo/scenario.py` | Scenario engine used by the CLI and the tests |
+| `infographic/` | **AI Governance with IBM**: a one-page portfolio map for LinkedIn and client sessions (PNG, JPEG, PDF and editable HTML), plus ready-to-paste post copy. Unlike the demo, it describes real IBM products |
 
 ## Run it
 
