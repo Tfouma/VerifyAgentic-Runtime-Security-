@@ -57,6 +57,14 @@ LinkedIn lets you add alt text when you attach the image. Suggested text:
 > (EU AI Act, ISO/IEC 42001, NIST AI RMF, IBM AI Risk Atlas) to guardrails, agent identity,
 > the agent control plane and controls, naming the IBM software behind each layer.
 
+For the animated IBM AI Portfolio video (`ibm-ai-portfolio.mp4`):
+
+> Animated infographic titled "IBM AI Portfolio: build, govern and operate trustworthy AI at
+> scale". A pulse of light flows from five frameworks (EU AI Act, ISO/IEC 42001, ISO/IEC 23894,
+> NIST AI RMF, IBM pillars of trust) through Regulation & Policy to a central map. From there it
+> reaches IBM Guardium AI Security, IBM Verify, IBM Guardium and watsonx Orchestrate, then the
+> IBM watsonx platform, then Instana, Concert and SevOne, and ends at four business outcomes.
+
 ## Before you post
 
 1. **Replace `[Your Name]`** in the last lines of the post.
@@ -120,3 +128,15 @@ Proof points and context
 - [IBM becomes first major open-source AI model developer to earn ISO 42001 certification](https://www.ibm.com/new/announcements/ibm-granite-iso-42001)
 - [IBM Granite tops Stanford's list as the world's most transparent model](https://research.ibm.com/blog/ibm-granite-tops-stanfords-list-as-the-worlds-most-transparent-model)
 - [Think 2026: IBM delivers the blueprint for the AI operating model](https://newsroom.ibm.com/2026-05-05-think-2026-ibm-delivers-the-blueprint-for-the-ai-operating-model-as-the-ai-divide-widens)
+
+Added for the IBM AI Portfolio map
+- [Unlock trustworthy AI with integrated governance and security (watsonx.governance and Guardium AI Security)](https://www.ibm.com/new/announcements/unlock-trustworthy-ai-with-integrated-governance-and-security)
+- [Using the governed agentic catalog (watsonx.governance docs)](https://www.ibm.com/docs/SSLSRPV_2.2.x/wsj/analyze-data/gov-agent-catalog.html)
+- [watsonx.governance Enterprise Governance Accelerator](https://www.ibm.com/new/announcements/operationalizing-trust-for-ai-at-scale-with-ibm-watsonx-governance-enterprise-governance-accelerator)
+- [Compliance obligations to controls mapping (IBM)](https://www.ibm.com/blog/ibm-watsonx-platform-compliance-obligations-to-controls-mapping)
+- [IBM Concert platform advances the path to cross-domain agentic IT operations](https://www.ibm.com/new/announcements/ibm-concert-platform-advances-the-path-to-cross-domain-agentic-it-operations)
+- [IBM Concert](https://www.ibm.com/products/concert)
+- [IBM Concert Resilience](https://www.ibm.com/products/concert/resilience)
+- [IBM SevOne](https://www.ibm.com/products/sevone)
+- [IBM SevOne Network Performance Management](https://www.ibm.com/products/sevone-network-performance-management)
+- [Network observability with IBM SevOne 8.0](https://www.ibm.com/new/announcements/network-observability-with-ibm-sevone-8-0-a-strategic-imperative)
